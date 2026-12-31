@@ -103,7 +103,7 @@ export type TransactionType =
   | 'quest'
   | 'creator'
   | 'admin_adjust';
-export type TransactionStatus = 'success' | 'failed' | 'cancelled';
+export type TransactionStatus = 'success' | 'failed' | 'cancelled' | 'pending';
 export type PaymentMethodId = 'momo' | 'zalopay' | 'vnpay' | 'bank';
 
 export interface TopUpPackageItem {

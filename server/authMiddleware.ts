@@ -98,6 +98,44 @@ export async function optionalAuth(
 ): Promise<void> {
   try {
     if (!getSupabaseEnv().configured) {
+      req.auth = {
+        userId: 'usr_guest_demo',
+        email: 'guest@mintori.local',
+        token: 'local_demo_token',
+        profile: {
+          id: 'usr_guest_demo',
+          name: 'Mintori User',
+          handle: '@mintori_user',
+          bio: 'Người bạn đồng hành tại Mintori',
+          avatar_url: null,
+          role: 'User',
+          diamonds: 100,
+          gold: 2500,
+          vip_expires_at: null,
+          equipped_avatar_frame: 'frame_gold_star',
+          equipped_chat_bg: null,
+          equipped_bird_skin: 'skin_snow',
+          equipped_season_effect: null,
+          inventory_item_ids: ['frame_gold_star', 'skin_snow'],
+          gift_counts: { gift_tea: 3, gift_star: 1 },
+          settings: {
+            theme: 'light',
+            season: 'auto',
+            seasonEffectsEnabled: true,
+            particleDensity: 'medium',
+            mascotEnabled: true,
+            mascotPose: 'standing',
+          },
+          quests: {
+            dailyCheckInDone: false,
+            dailyChatCount: 0,
+            weeklyRecommendCount: 0,
+            inviteFriendUsed: false,
+            claimedQuestIds: [],
+          },
+          created_at: new Date().toISOString(),
+        },
+      };
       next();
       return;
     }
@@ -148,10 +186,47 @@ export function requireAuth(
   next: NextFunction
 ): void {
   if (!getSupabaseEnv().configured) {
-    res.status(503).json({
-      error:
-        'Máy chủ Supabase chưa được cấu hình biến môi trường (SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY).',
-    });
+    if (!req.auth) {
+      req.auth = {
+        userId: 'usr_guest_demo',
+        email: 'guest@mintori.local',
+        token: 'local_demo_token',
+        profile: {
+          id: 'usr_guest_demo',
+          name: 'Mintori User',
+          handle: '@mintori_user',
+          bio: 'Người bạn đồng hành tại Mintori',
+          avatar_url: null,
+          role: 'User',
+          diamonds: 100,
+          gold: 2500,
+          vip_expires_at: null,
+          equipped_avatar_frame: 'frame_gold_star',
+          equipped_chat_bg: null,
+          equipped_bird_skin: 'skin_snow',
+          equipped_season_effect: null,
+          inventory_item_ids: ['frame_gold_star', 'skin_snow'],
+          gift_counts: { gift_tea: 3, gift_star: 1 },
+          settings: {
+            theme: 'light',
+            season: 'auto',
+            seasonEffectsEnabled: true,
+            particleDensity: 'medium',
+            mascotEnabled: true,
+            mascotPose: 'standing',
+          },
+          quests: {
+            dailyCheckInDone: false,
+            dailyChatCount: 0,
+            weeklyRecommendCount: 0,
+            inviteFriendUsed: false,
+            claimedQuestIds: [],
+          },
+          created_at: new Date().toISOString(),
+        },
+      };
+    }
+    next();
     return;
   }
   if (!req.auth) {

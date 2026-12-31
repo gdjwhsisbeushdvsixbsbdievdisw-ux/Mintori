@@ -24,6 +24,8 @@ import {
   getSupabaseClients,
   getSupabaseEnv,
 } from '../supabase.ts';
+import { INITIAL_MINTORI_STATE } from '../../src/data/mockSeed.ts';
+import { economyService, EconomyError } from '../economyService.ts';
 
 export const appRouter = Router();
 
@@ -68,11 +70,25 @@ appRouter.get('/bootstrap', optionalAuth, async (req: AuthedRequest, res: Respon
     const env = getSupabaseEnv();
     if (!env.configured) {
       const guestUsage = getGuestDailyUsage(getClientIpKey(req));
+      const { profile, transactions } = await economyService.getUserProfileAndWallet('usr_guest_demo');
       res.json({
         supabaseConfigured: false,
-        authenticated: false,
+        authenticated: true,
+        serverEconomyReady: true,
         dailyChatCount: guestUsage.count,
         dailyChatLimit: APP_CONFIG.chatLimits.dailyStandard,
+        profile,
+        characters: INITIAL_MINTORI_STATE.characters,
+        topUpPackages: APP_CONFIG.topUpPackages,
+        shopItems: INITIAL_MINTORI_STATE.shopItems,
+        forumPosts: INITIAL_MINTORI_STATE.forumPosts,
+        favoriteCharacterIds: [],
+        likedCharacterIds: [],
+        conversations: {},
+        transactions,
+        notifications: INITIAL_MINTORI_STATE.notifications,
+        creator: INITIAL_MINTORI_STATE.creator,
+        couple: INITIAL_MINTORI_STATE.couple,
       });
       return;
     }
@@ -965,7 +981,141 @@ appRouter.post('/chats/:characterId/gift', requireAuth, async (req: AuthedReques
 });
 
 // ---------------------------------------------------------------------------
-// WALLET, SHOP, VIP (Authoritative Server Economy)
+// VNPAY OFFICIAL SANDBOX ENDPOINTS & AUTHORITATIVE SERVER ECONOMY
+// ---------------------------------------------------------------------------
+appRouter.post('/payment/vnpay/create-url', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const packageId = typeof req.body?.packageId === 'string' ? req.body.packageId : '';
+    const clientIp = getClientIpKey(req).replace('guest:', '');
+    const appUrl = (req.headers.origin as string) || (req.headers.host ? `http://${req.headers.host}` : undefined);
+    const userId = req.auth?.userId || 'usr_guest_demo';
+
+    const result = await economyService.createVNPayTopUpUrl({
+      userId,
+      packageId,
+      clientIp,
+      appUrl,
+    });
+
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    if (err instanceof EconomyError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
+    console.error('VNPay create URL error:', err);
+    res.status(500).json({ error: 'Không thể tạo URL thanh toán VNPay lúc này.' });
+  }
+});
+
+// Official VNPay Return URL (Customer Browser Redirection)
+appRouter.get('/payment/vnpay/return', async (req: Request, res: Response) => {
+  try {
+    const query = req.query as Record<string, string>;
+    const result = await economyService.processVNPayCallback(query);
+
+    // If client requested JSON via Accept header
+    if (req.headers.accept?.includes('application/json')) {
+      res.json(result);
+      return;
+    }
+
+    // Serve a clean HTML confirmation that notifies the client app and redirects
+    const statusText = result.success ? 'Thanh toán thành công!' : 'Thanh toán không thành công';
+    const statusColor = result.success ? '#10b981' : '#ef4444';
+    const diamondsNotice = result.diamondsCredited > 0 ? `+${result.diamondsCredited} Kim Cương` : '';
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(`
+      <!DOCTYPE html>
+      <html lang="vi">
+        <head>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>Kết quả thanh toán VNPay — Mintori</title>
+          <style>
+            body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #0f172a; color: #f8fafc; }
+            .card { background: #1e293b; padding: 32px 24px; border-radius: 20px; max-width: 420px; width: 90%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.4); border: 1px solid #334155; }
+            h2 { color: ${statusColor}; margin-top: 0; font-size: 1.5rem; }
+            p { color: #94a3b8; font-size: 0.95rem; line-height: 1.5; margin: 12px 0; }
+            .badge { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(16,185,129,0.15); color: #34d399; font-weight: 700; font-size: 1.1rem; margin: 10px 0; }
+            .btn { display: inline-block; margin-top: 18px; padding: 12px 24px; border-radius: 12px; background: #06b6d4; color: #fff; text-decoration: none; font-weight: 600; cursor: pointer; border: none; font-size: 0.95rem; }
+            .btn:hover { background: #0891b2; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <h2>${statusText}</h2>
+            <p>${result.message}</p>
+            ${diamondsNotice ? `<div class="badge">${diamondsNotice}</div>` : ''}
+            <p style="font-size:0.8rem;color:#64748b;">Mã đơn: <strong>${result.txCode}</strong></p>
+            <a href="/?payment_status=${result.success ? 'success' : 'failed'}&tx=${result.txCode}" class="btn">Quay lại Mintori</a>
+          </div>
+          <script>
+            // Automatically notify opener if popup, or redirect after 3.5s
+            try {
+              if (window.opener && !window.opener.closed) {
+                window.opener.postMessage({ type: 'VNPAY_PAYMENT_RESULT', result: ${JSON.stringify(result)} }, '*');
+                setTimeout(() => window.close(), 1500);
+              }
+            } catch (e) {}
+          </script>
+        </body>
+      </html>
+    `);
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'Lỗi xử lý giao dịch VNPay.';
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.status(400).send(`
+      <!DOCTYPE html>
+      <html lang="vi">
+        <head><meta charset="utf-8" /><title>Lỗi chữ ký VNPay</title></head>
+        <body style="font-family:sans-serif;text-align:center;padding:50px;background:#0f172a;color:#fff;">
+          <h2 style="color:#ef4444;">Xác thực không thành công</h2>
+          <p style="color:#94a3b8;">${errorMsg}</p>
+          <a href="/" style="color:#06b6d4;">Quay lại trang chủ Mintori</a>
+        </body>
+      </html>
+    `);
+  }
+});
+
+// Official VNPay IPN Webhook (Instant Payment Notification: Server-to-Server)
+appRouter.get('/payment/vnpay/ipn', async (req: Request, res: Response) => {
+  try {
+    const query = req.query as Record<string, string>;
+    const result = await economyService.processVNPayCallback(query);
+
+    if (result.success) {
+      res.status(200).json({ RspCode: '00', Message: 'Confirm Success' });
+      return;
+    }
+    res.status(200).json({ RspCode: result.rspCode || '00', Message: result.message });
+  } catch (err) {
+    if (err instanceof EconomyError) {
+      if (err.code === 'INVALID_SIGNATURE') {
+        res.status(200).json({ RspCode: '97', Message: 'Invalid Checksum' });
+        return;
+      }
+      if (err.code === 'TX_NOT_FOUND') {
+        res.status(200).json({ RspCode: '01', Message: 'Order not found' });
+        return;
+      }
+      if (err.code === 'AMOUNT_MISMATCH') {
+        res.status(200).json({ RspCode: '04', Message: 'Invalid amount' });
+        return;
+      }
+      if (err.code === 'ALREADY_PROCESSED') {
+        res.status(200).json({ RspCode: '02', Message: 'Order already updated' });
+        return;
+      }
+    }
+    res.status(200).json({ RspCode: '99', Message: 'Unknown error' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AUTHORITATIVE WALLET, SHOP, VIP & QUESTS
 // ---------------------------------------------------------------------------
 appRouter.post('/wallet/topup', requireAuth, async (req: AuthedRequest, res: Response) => {
   try {
@@ -975,169 +1125,89 @@ appRouter.post('/wallet/topup', requireAuth, async (req: AuthedRequest, res: Res
       req.body?.outcome === 'success' || req.body?.outcome === 'failed'
         ? req.body.outcome
         : 'cancelled';
+    const idempotencyKey =
+      (req.headers['idempotency-key'] as string) || (typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey : undefined);
+    const userId = req.auth?.userId || 'usr_guest_demo';
 
-    const { admin } = getSupabaseClients();
-    const { data: pkg } = await admin
-      .from('topup_packages')
-      .select('*')
-      .eq('id', packageId)
-      .maybeSingle();
-
-    if (!pkg) {
-      res.status(404).json({ error: 'Không tìm thấy gói nạp.' });
+    // If payment method is VNPay, generate real VNPay payment URL
+    if (methodName.toLowerCase().includes('vnpay')) {
+      const clientIp = getClientIpKey(req).replace('guest:', '');
+      const appUrl = (req.headers.origin as string) || (req.headers.host ? `http://${req.headers.host}` : undefined);
+      const vnp = await economyService.createVNPayTopUpUrl({
+        userId,
+        packageId,
+        clientIp,
+        appUrl,
+      });
+      res.json({ ok: true, isRedirect: true, paymentUrl: vnp.paymentUrl, txCode: vnp.txCode });
       return;
     }
 
-    const totalGain = pkg.diamonds + pkg.bonus_diamonds;
-    const nextDiamonds =
-      outcome === 'success' ? req.auth!.profile.diamonds + totalGain : req.auth!.profile.diamonds;
-
-    if (outcome === 'success') {
-      await admin
-        .from('profiles')
-        .update({ diamonds: nextDiamonds })
-        .eq('id', req.auth!.userId);
-    }
-
-    await admin.from('transactions').insert({
-      user_id: req.auth!.userId,
-      code: generateTxCode(),
-      type: 'topup',
-      description: `${pkg.label} (${Number(pkg.price_vnd).toLocaleString('vi-VN')}đ mẫu) qua ${methodName}`,
-      amount_delta: outcome === 'success' ? totalGain : 0,
-      currency: 'diamonds',
-      status: outcome,
-      balance_after: nextDiamonds,
-      method: methodName,
+    // Process simulated top-up
+    const result = await economyService.simulateTopUp({
+      userId,
+      packageId,
+      methodName,
+      outcome,
+      idempotencyKey,
     });
 
-    res.json({ ok: true, diamonds: nextDiamonds, gold: req.auth!.profile.gold });
+    res.json(result);
   } catch (err) {
+    if (err instanceof EconomyError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
     console.error('Topup error:', err);
-    res.status(500).json({ error: 'Lỗi máy chủ.' });
+    res.status(500).json({ error: 'Lỗi máy chủ khi xử lý nạp.' });
   }
 });
 
 appRouter.post('/wallet/exchange', requireAuth, async (req: AuthedRequest, res: Response) => {
   try {
     const diamondsAmount = Math.floor(Number(req.body?.diamondsAmount));
-    if (!Number.isInteger(diamondsAmount) || diamondsAmount <= 0) {
-      res.status(400).json({ error: 'Số lượng Kim Cương phải là số nguyên dương.' });
-      return;
-    }
+    const idempotencyKey =
+      (req.headers['idempotency-key'] as string) || (typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey : undefined);
+    const userId = req.auth?.userId || 'usr_guest_demo';
 
-    const profile = req.auth!.profile;
-    if (profile.diamonds < diamondsAmount) {
-      res.status(400).json({
-        error: `Không đủ Kim Cương (cần ${diamondsAmount}, hiện có ${profile.diamonds}).`,
-      });
-      return;
-    }
+    const result = await economyService.exchangeDiamondsToGold({
+      userId,
+      diamondsAmount,
+      idempotencyKey,
+    });
 
-    const goldGained = diamondsAmount * DIAMOND_TO_GOLD_RATE;
-    const nextDiamonds = Math.max(0, profile.diamonds - diamondsAmount);
-    const nextGold = profile.gold + goldGained;
-
-    const { admin } = getSupabaseClients();
-    await admin
-      .from('profiles')
-      .update({ diamonds: nextDiamonds, gold: nextGold })
-      .eq('id', req.auth!.userId);
-
-    await admin.from('transactions').insert([
-      {
-        user_id: req.auth!.userId,
-        code: generateTxCode(),
-        type: 'exchange',
-        description: `Đổi ${diamondsAmount} Kim Cương sang ${goldGained.toLocaleString('vi-VN')} Vàng`,
-        amount_delta: -diamondsAmount,
-        currency: 'diamonds',
-        status: 'success',
-        balance_after: nextDiamonds,
-      },
-      {
-        user_id: req.auth!.userId,
-        code: generateTxCode(),
-        type: 'exchange',
-        description: `Nhận Vàng từ quy đổi (${diamondsAmount} Kim Cương)`,
-        amount_delta: goldGained,
-        currency: 'gold',
-        status: 'success',
-        balance_after: nextGold,
-      },
-    ]);
-
-    res.json({ ok: true, diamonds: nextDiamonds, gold: nextGold });
+    res.json(result);
   } catch (err) {
+    if (err instanceof EconomyError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
     console.error('Exchange error:', err);
-    res.status(500).json({ error: 'Lỗi máy chủ.' });
+    res.status(500).json({ error: 'Lỗi máy chủ khi đổi token.' });
   }
 });
 
 appRouter.post('/shop/buy', requireAuth, async (req: AuthedRequest, res: Response) => {
   try {
     const itemId = typeof req.body?.itemId === 'string' ? req.body.itemId : '';
-    const { admin } = getSupabaseClients();
-    const { data: item } = await admin.from('shop_items').select('*').eq('id', itemId).maybeSingle();
-    if (!item) {
-      res.status(404).json({ error: 'Không tìm thấy vật phẩm.' });
-      return;
-    }
+    const idempotencyKey =
+      (req.headers['idempotency-key'] as string) || (typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey : undefined);
+    const userId = req.auth?.userId || 'usr_guest_demo';
 
-    const profile = req.auth!.profile;
-    if (item.category !== 'gift' && profile.inventory_item_ids.includes(item.id)) {
-      res.status(400).json({ error: 'Vật phẩm này đã có trong kho đồ của bạn.' });
-      return;
-    }
-
-    const avail = item.currency === 'diamonds' ? profile.diamonds : profile.gold;
-    if (avail < item.price) {
-      res.status(400).json({
-        error: `Không đủ ${item.currency === 'diamonds' ? 'Kim Cương' : 'Vàng'} để mua "${item.name}".`,
-      });
-      return;
-    }
-
-    const nextDiamonds = item.currency === 'diamonds' ? Math.max(0, profile.diamonds - item.price) : profile.diamonds;
-    const nextGold = item.currency === 'gold' ? Math.max(0, profile.gold - item.price) : profile.gold;
-    const nextInventory =
-      item.category !== 'gift' ? [...profile.inventory_item_ids, item.id] : profile.inventory_item_ids;
-    const nextGiftCounts =
-      item.category === 'gift'
-        ? { ...(profile.gift_counts || {}), [item.id]: (profile.gift_counts?.[item.id] ?? 0) + 1 }
-        : profile.gift_counts;
-
-    await admin
-      .from('profiles')
-      .update({
-        diamonds: nextDiamonds,
-        gold: nextGold,
-        inventory_item_ids: nextInventory,
-        gift_counts: nextGiftCounts,
-      })
-      .eq('id', req.auth!.userId);
-
-    await admin.from('transactions').insert({
-      user_id: req.auth!.userId,
-      code: generateTxCode(),
-      type: 'shop',
-      description: `Mua "${item.name}"`,
-      amount_delta: -item.price,
-      currency: item.currency,
-      status: 'success',
-      balance_after: item.currency === 'diamonds' ? nextDiamonds : nextGold,
+    const result = await economyService.buyShopItem({
+      userId,
+      itemId,
+      idempotencyKey,
     });
 
-    res.json({
-      ok: true,
-      diamonds: nextDiamonds,
-      gold: nextGold,
-      inventoryItemIds: nextInventory,
-      giftCounts: nextGiftCounts,
-    });
+    res.json(result);
   } catch (err) {
+    if (err instanceof EconomyError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
     console.error('Shop buy error:', err);
-    res.status(500).json({ error: 'Lỗi máy chủ.' });
+    res.status(500).json({ error: 'Lỗi máy chủ khi mua vật phẩm.' });
   }
 });
 
@@ -1174,67 +1244,24 @@ appRouter.post('/shop/equip', requireAuth, async (req: AuthedRequest, res: Respo
 appRouter.post('/vip/purchase', requireAuth, async (req: AuthedRequest, res: Response) => {
   try {
     const planId = req.body?.planId;
-    const plan = APP_CONFIG.vipPlans.find((p) => p.id === planId);
-    if (!plan) {
-      res.status(404).json({ error: 'Không tìm thấy gói VIP.' });
-      return;
-    }
+    const idempotencyKey =
+      (req.headers['idempotency-key'] as string) || (typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey : undefined);
+    const userId = req.auth?.userId || 'usr_guest_demo';
 
-    const profile = req.auth!.profile;
-    if (profile.diamonds < plan.priceDiamonds) {
-      res.status(400).json({
-        error: `Không đủ Kim Cương (cần ${plan.priceDiamonds}, hiện có ${profile.diamonds}).`,
-      });
-      return;
-    }
+    const result = await economyService.purchaseVip({
+      userId,
+      planId,
+      idempotencyKey,
+    });
 
-    const nextDiamonds = Math.max(0, profile.diamonds - plan.priceDiamonds);
-    const nextGold = profile.gold + plan.bonusGold;
-    const baseTime =
-      profile.vip_expires_at && new Date(profile.vip_expires_at).getTime() > Date.now()
-        ? new Date(profile.vip_expires_at).getTime()
-        : Date.now();
-    const nextExpiry = new Date(baseTime + plan.durationDays * 24 * 60 * 60 * 1000).toISOString();
-    const nextInventory = profile.inventory_item_ids.includes('frame_vip_gold')
-      ? profile.inventory_item_ids
-      : [...profile.inventory_item_ids, 'frame_vip_gold'];
-
-    const { admin } = getSupabaseClients();
-    await admin
-      .from('profiles')
-      .update({
-        diamonds: nextDiamonds,
-        gold: nextGold,
-        vip_expires_at: nextExpiry,
-        inventory_item_ids: nextInventory,
-        equipped_avatar_frame: profile.equipped_avatar_frame ?? 'frame_vip_gold',
-        role: profile.role === 'User' ? 'VIP' : profile.role,
-      })
-      .eq('id', req.auth!.userId);
-
-    await Promise.all([
-      admin.from('transactions').insert({
-        user_id: req.auth!.userId,
-        code: generateTxCode(),
-        type: 'vip',
-        description: `Đăng ký ${plan.name}`,
-        amount_delta: -plan.priceDiamonds,
-        currency: 'diamonds',
-        status: 'success',
-        balance_after: nextDiamonds,
-      }),
-      admin.from('notifications').insert({
-        user_id: req.auth!.userId,
-        title: `Kích hoạt ${plan.name}`,
-        message: `Tài khoản đã bật VIP (+${plan.bonusGold} Vàng & Khung Ánh Kim).`,
-        category: 'reward',
-      }),
-    ]);
-
-    res.json({ ok: true, diamonds: nextDiamonds, gold: nextGold, vipExpiresAt: nextExpiry });
+    res.json(result);
   } catch (err) {
+    if (err instanceof EconomyError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
     console.error('VIP error:', err);
-    res.status(500).json({ error: 'Lỗi máy chủ.' });
+    res.status(500).json({ error: 'Lỗi máy chủ khi đăng ký VIP.' });
   }
 });
 
@@ -1283,57 +1310,25 @@ appRouter.post('/quests/invite', requireAuth, async (req: AuthedRequest, res: Re
 appRouter.post('/quests/claim', requireAuth, async (req: AuthedRequest, res: Response) => {
   try {
     const questId = typeof req.body?.questId === 'string' ? req.body.questId : '';
-    const baseRewards: Record<string, { title: string; gold: number }> = {
-      q_daily_checkin: { title: 'Điểm danh hôm nay', gold: 100 },
-      q_daily_chat: { title: 'Trò chuyện cùng nhân vật', gold: 150 },
-      q_weekly_create: { title: 'Sáng tạo nhân vật mới', gold: 300 },
-      q_weekly_recommend: { title: 'Đề xuất nhân vật hay', gold: 200 },
-      q_once_invite: { title: 'Nhập mã mời bạn bè', gold: 500 },
-    };
+    const idempotencyKey =
+      (req.headers['idempotency-key'] as string) ||
+      (typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey : undefined);
+    const userId = req.auth?.userId || 'usr_guest_demo';
 
-    const meta = baseRewards[questId];
-    if (!meta) {
-      res.status(404).json({ error: 'Không tìm thấy nhiệm vụ.' });
-      return;
-    }
-
-    const profile = req.auth!.profile;
-    if (profile.quests.claimedQuestIds.includes(questId)) {
-      res.status(400).json({ error: 'Nhiệm vụ này đã nhận thưởng rồi.' });
-      return;
-    }
-
-    const vipActive =
-      Boolean(profile.vip_expires_at) &&
-      new Date(profile.vip_expires_at!).getTime() > Date.now();
-    const rewardGold = vipActive ? Math.round(meta.gold * 1.2) : meta.gold;
-    const nextGold = profile.gold + rewardGold;
-    const nextQuests = {
-      ...profile.quests,
-      claimedQuestIds: [...profile.quests.claimedQuestIds, questId],
-    };
-
-    const { admin } = getSupabaseClients();
-    await admin
-      .from('profiles')
-      .update({ gold: nextGold, quests: nextQuests })
-      .eq('id', req.auth!.userId);
-
-    await admin.from('transactions').insert({
-      user_id: req.auth!.userId,
-      code: generateTxCode(),
-      type: 'quest',
-      description: `Thưởng nhiệm vụ: ${meta.title}`,
-      amount_delta: rewardGold,
-      currency: 'gold',
-      status: 'success',
-      balance_after: nextGold,
+    const result = await economyService.claimQuestReward({
+      userId,
+      questId,
+      idempotencyKey,
     });
 
-    res.json({ ok: true, gold: nextGold, rewardGold, quests: nextQuests });
+    res.json(result);
   } catch (err) {
+    if (err instanceof EconomyError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
     console.error('Claim quest error:', err);
-    res.status(500).json({ error: 'Lỗi máy chủ.' });
+    res.status(500).json({ error: 'Lỗi máy chủ khi nhận thưởng nhiệm vụ.' });
   }
 });
 
