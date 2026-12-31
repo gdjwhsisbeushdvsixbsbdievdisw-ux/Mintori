@@ -1,0 +1,235 @@
+import { APP_CONFIG } from '../config/appConfig';
+import { INITIAL_MINTORI_STATE } from '../data/mockSeed';
+import type {
+  AppSettings,
+  CharacterItem,
+  ChatMessage,
+  MintoriState,
+  NavTab,
+  NotificationItem,
+  UserRole,
+  WalletBalance,
+} from '../types/mintori';
+import { safeReadStorage, safeWriteStorage } from './storageService';
+
+/**
+ * Decoupled repository interface so localStorage can later be swapped
+ * cleanly with a backend API client without changing UI components.
+ */
+export interface MintoriRepository {
+  loadState(): { state: MintoriState; storageWarning: string | null };
+  saveState(state: MintoriState): { ok: boolean; storageWarning: string | null };
+  resetState(): MintoriState;
+}
+
+function mergeWithDefaults(partial: Partial<MintoriState>): MintoriState {
+  const safeDiamonds =
+    typeof partial.wallet?.diamonds === 'number' && partial.wallet.diamonds >= 0
+      ? Math.floor(partial.wallet.diamonds)
+      : INITIAL_MINTORI_STATE.wallet.diamonds;
+  const safeGold =
+    typeof partial.wallet?.gold === 'number' && partial.wallet.gold >= 0
+      ? Math.floor(partial.wallet.gold)
+      : INITIAL_MINTORI_STATE.wallet.gold;
+
+  return {
+    activeTab: partial.activeTab ?? INITIAL_MINTORI_STATE.activeTab,
+    user: {
+      ...INITIAL_MINTORI_STATE.user,
+      ...(partial.user ?? {}),
+    },
+    wallet: {
+      diamonds: safeDiamonds,
+      gold: safeGold,
+    } satisfies WalletBalance,
+    settings: {
+      ...INITIAL_MINTORI_STATE.settings,
+      ...(partial.settings ?? {}),
+    } satisfies AppSettings,
+    notifications: Array.isArray(partial.notifications)
+      ? partial.notifications
+      : INITIAL_MINTORI_STATE.notifications,
+    characters:
+      Array.isArray(partial.characters) && partial.characters.length > 0
+        ? partial.characters
+        : INITIAL_MINTORI_STATE.characters,
+    favoriteCharacterIds: Array.isArray(partial.favoriteCharacterIds)
+      ? partial.favoriteCharacterIds
+      : INITIAL_MINTORI_STATE.favoriteCharacterIds,
+    likedCharacterIds: Array.isArray(partial.likedCharacterIds)
+      ? partial.likedCharacterIds
+      : INITIAL_MINTORI_STATE.likedCharacterIds,
+    conversations:
+      partial.conversations && typeof partial.conversations === 'object'
+        ? partial.conversations
+        : INITIAL_MINTORI_STATE.conversations,
+    activeChatCharacterId:
+      partial.activeChatCharacterId ?? INITIAL_MINTORI_STATE.activeChatCharacterId,
+    transactions: Array.isArray(partial.transactions)
+      ? partial.transactions
+      : INITIAL_MINTORI_STATE.transactions,
+    inventoryItemIds:
+      Array.isArray(partial.inventoryItemIds) && partial.inventoryItemIds.length > 0
+        ? partial.inventoryItemIds
+        : INITIAL_MINTORI_STATE.inventoryItemIds,
+    giftCounts:
+      partial.giftCounts && typeof partial.giftCounts === 'object'
+        ? partial.giftCounts
+        : INITIAL_MINTORI_STATE.giftCounts,
+    equipped: {
+      ...INITIAL_MINTORI_STATE.equipped,
+      ...(partial.equipped ?? {}),
+    },
+    quests: {
+      ...INITIAL_MINTORI_STATE.quests,
+      ...(partial.quests ?? {}),
+      claimedQuestIds: Array.isArray(partial.quests?.claimedQuestIds)
+        ? partial.quests.claimedQuestIds
+        : INITIAL_MINTORI_STATE.quests.claimedQuestIds,
+    },
+    creator: {
+      ...INITIAL_MINTORI_STATE.creator,
+      ...(partial.creator ?? {}),
+    },
+    forumPosts:
+      Array.isArray(partial.forumPosts) && partial.forumPosts.length > 0
+        ? partial.forumPosts
+        : INITIAL_MINTORI_STATE.forumPosts,
+    forumReports: Array.isArray(partial.forumReports)
+      ? partial.forumReports
+      : INITIAL_MINTORI_STATE.forumReports,
+    couple: {
+      ...INITIAL_MINTORI_STATE.couple,
+      ...(partial.couple ?? {}),
+    },
+    managedUsers:
+      Array.isArray(partial.managedUsers) && partial.managedUsers.length > 0
+        ? partial.managedUsers
+        : INITIAL_MINTORI_STATE.managedUsers,
+    topUpPackages:
+      Array.isArray(partial.topUpPackages) && partial.topUpPackages.length > 0
+        ? partial.topUpPackages
+        : INITIAL_MINTORI_STATE.topUpPackages,
+    shopItems:
+      Array.isArray(partial.shopItems) && partial.shopItems.length > 0
+        ? partial.shopItems
+        : INITIAL_MINTORI_STATE.shopItems,
+  };
+}
+
+export const localMintoriRepository: MintoriRepository = {
+  loadState() {
+    const { data, error } = safeReadStorage<Partial<MintoriState>>(
+      APP_CONFIG.storageKey,
+      INITIAL_MINTORI_STATE
+    );
+    return {
+      state: mergeWithDefaults(data),
+      storageWarning: error,
+    };
+  },
+
+  saveState(state: MintoriState) {
+    const { ok, error } = safeWriteStorage(APP_CONFIG.storageKey, state);
+    return { ok, storageWarning: error };
+  },
+
+  resetState() {
+    const fresh = structuredClone(INITIAL_MINTORI_STATE);
+    safeWriteStorage(APP_CONFIG.storageKey, fresh);
+    return fresh;
+  },
+};
+
+export function hasAdminAccess(role: UserRole): boolean {
+  return APP_CONFIG.adminRoles.includes(role);
+}
+
+export function getUnreadCount(notifications: NotificationItem[]): number {
+  return notifications.filter((item) => !item.read).length;
+}
+
+export function isValidNavTab(value: string): value is NavTab {
+  return ['home', 'explore', 'create', 'messages', 'profile'].includes(value);
+}
+
+export function formatTimeNow(): string {
+  const now = new Date();
+  return now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+}
+
+export function generateSampleCharacterReply(
+  character: CharacterItem,
+  userMessage: string
+): string {
+  const cleanMsg = userMessage.trim().toLowerCase();
+  const shortName = character.name.split('—')[0].trim();
+
+  if (cleanMsg.includes('chào') || cleanMsg.includes('hello') || cleanMsg.includes('hi')) {
+    return `${character.greeting}`;
+  }
+  if (cleanMsg.includes('buồn') || cleanMsg.includes('mệt') || cleanMsg.includes('áp lực')) {
+    return `Mình nghe bạn nói mà thương quá. Với tính cách "${character.personality}", ${shortName} luôn sẵn sàng ngồi cạnh lắng nghe bạn. Bạn hít thở sâu một chút rồi kể thêm cho mình nhé!`;
+  }
+  if (cleanMsg.includes('tên') || cleanMsg.includes('là ai')) {
+    return `Mình là ${character.name}. ${character.description}`;
+  }
+  if (cleanMsg.includes('cảm ơn') || cleanMsg.includes('tuyệt')) {
+    return `Không có gì đâu! Được trò chuyện cùng bạn là niềm vui lớn nhất của ${shortName} hôm nay đấy.`;
+  }
+
+  const templates = [
+    `Nghe thú vị thật đấy! "${userMessage.trim()}" — ${shortName} rất thích cách bạn chia sẻ. Bạn có muốn kể tiếp chi tiết không?`,
+    `Hmm, điều bạn vừa nói làm mình nhớ tới sở thích ${character.tags[0] ?? 'sáng tạo'}. Nếu là ${shortName}, mình sẽ chọn giữ năng lượng tích cực cho bước tiếp theo!`,
+    `${shortName} đang lắng nghe chăm chú đây. Theo phong cách "${character.personality}", mình nghĩ bạn đang làm rất tốt rồi đó!`,
+  ];
+  const index = Math.abs(userMessage.length + character.name.length) % templates.length;
+  return templates[index];
+}
+
+export function ensureInitialConversation(
+  conversations: Record<string, ChatMessage[]>,
+  character: CharacterItem
+): ChatMessage[] {
+  const existing = conversations[character.id];
+  if (existing && existing.length > 0) return existing;
+  return [
+    {
+      id: `msg_init_${character.id}`,
+      sender: 'character',
+      text: character.greeting,
+      createdAt: formatTimeNow(),
+    },
+  ];
+}
+
+export function formatDateTimeNow(): string {
+  const now = new Date();
+  const day = String(now.getDate()).padStart(2, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const time = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  return `${day}/${month} ${time}`;
+}
+
+export function generateTxCode(): string {
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  const tail = String(Date.now()).slice(-3);
+  return `MNT-${rand}${tail}`;
+}
+
+export function isVipActive(vipExpiresAt: string | null): boolean {
+  if (!vipExpiresAt) return false;
+  return new Date(vipExpiresAt).getTime() > Date.now();
+}
+
+export function formatVipExpiry(vipExpiresAt: string | null): string {
+  if (!vipExpiresAt) return 'Chưa kích hoạt';
+  const date = new Date(vipExpiresAt);
+  if (Number.isNaN(date.getTime())) return 'Chưa kích hoạt';
+  return date.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+

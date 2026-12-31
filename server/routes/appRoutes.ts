@@ -1,0 +1,1647 @@
+import { Router, type Request, type Response } from 'express';
+import { APP_CONFIG } from '../../src/config/appConfig.ts';
+import type { CharacterItem, ChatMessage, ForumPost } from '../../src/types/mintori.ts';
+import {
+  optionalAuth,
+  requireAuth,
+  type AuthedRequest,
+} from '../authMiddleware.ts';
+import {
+  GeminiChatError,
+  checkChatRateLimit,
+  generateCharacterGeminiReply,
+  getGuestDailyUsage,
+  getTodayDateKeyVi,
+  incrementGuestDailyUsage,
+  moderateChatText,
+} from '../geminiChat.ts';
+import {
+  CREATOR_SHARE_PERCENT,
+  DIAMOND_TO_GOLD_RATE,
+  formatDateTimeVi,
+  formatTimeVi,
+  generateTxCode,
+  getSupabaseClients,
+  getSupabaseEnv,
+} from '../supabase.ts';
+
+export const appRouter = Router();
+
+function getClientIpKey(req: Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  const raw = Array.isArray(forwarded)
+    ? forwarded[0]
+    : typeof forwarded === 'string'
+      ? forwarded.split(',')[0]
+      : req.ip;
+  return `guest:${(raw || 'local').trim()}`;
+}
+
+function mapCharacterRow(row: Record<string, unknown>): CharacterItem {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    type: row.type === 'html' ? 'html' : 'standard',
+    avatarUrl: String(row.avatar_url || ''),
+    category: (row.category as CharacterItem['category']) || 'Bạn đồng hành',
+    description: String(row.description || ''),
+    personality: String(row.personality || ''),
+    greeting: String(row.greeting || ''),
+    tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
+    isPublic: Boolean(row.is_public),
+    htmlContent: typeof row.html_content === 'string' ? row.html_content : undefined,
+    creatorId: row.creator_id ? String(row.creator_id) : 'creator_mintori',
+    creatorName: String(row.creator_name || 'Mintori'),
+    featured: Boolean(row.featured),
+    likes: Number(row.likes || 0),
+    chatsCount: Number(row.chats_count || 0),
+    giftsCount: Number(row.gifts_count || 0),
+    createdAt: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// BOOTSTRAP (public catalog + authenticated user data)
+// ---------------------------------------------------------------------------
+appRouter.get('/bootstrap', optionalAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const env = getSupabaseEnv();
+    if (!env.configured) {
+      const guestUsage = getGuestDailyUsage(getClientIpKey(req));
+      res.json({
+        supabaseConfigured: false,
+        authenticated: false,
+        dailyChatCount: guestUsage.count,
+        dailyChatLimit: APP_CONFIG.chatLimits.dailyStandard,
+      });
+      return;
+    }
+
+    const { admin } = getSupabaseClients();
+    const userId = req.auth?.userId ?? null;
+    const userRole = req.auth?.profile.role ?? 'User';
+    const isModPlus = ['Owner', 'Super Admin', 'Admin', 'Moderator'].includes(userRole);
+
+    // Public or accessible characters
+    let charQuery = admin
+      .from('characters')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (!isModPlus) {
+      if (userId) {
+        charQuery = charQuery.or(`is_public.eq.true,creator_id.eq.${userId}`);
+      } else {
+        charQuery = charQuery.eq('is_public', true);
+      }
+    }
+
+    const [charsRes, packsRes, shopRes, postsRes, commentsRes] = await Promise.all([
+      charQuery,
+      admin.from('topup_packages').select('*').eq('active', true).order('sort_order', { ascending: true }),
+      admin.from('shop_items').select('*').eq('active', true),
+      admin.from('forum_posts').select('*').order('created_at', { ascending: false }),
+      admin.from('forum_comments').select('*').order('created_at', { ascending: true }),
+    ]);
+
+    let likedPostIds = new Set<string>();
+    let favoriteCharacterIds: string[] = [];
+    let likedCharacterIds: string[] = [];
+    let conversations: Record<string, ChatMessage[]> = {};
+    let transactions: Array<Record<string, unknown>> = [];
+    let notifications: Array<Record<string, unknown>> = [];
+    let creator: Record<string, unknown> | null = null;
+    let couple: Record<string, unknown> | null = null;
+
+    if (userId) {
+      const [favRes, likeRes, chatRes, txRes, notifRes, crRes, coupleRes, postLikesRes] =
+        await Promise.all([
+          admin.from('character_favorites').select('character_id').eq('user_id', userId),
+          admin.from('character_likes').select('character_id').eq('user_id', userId),
+          admin
+            .from('chat_messages')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: true }),
+          admin
+            .from('transactions')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+            .limit(50),
+          admin
+            .from('notifications')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+            .limit(40),
+          admin.from('creator_applications').select('*').eq('user_id', userId).maybeSingle(),
+          admin.from('couple_links').select('*').eq('user_id', userId).maybeSingle(),
+          admin.from('forum_post_likes').select('post_id').eq('user_id', userId),
+        ]);
+
+      favoriteCharacterIds = (favRes.data || []).map((r) => r.character_id);
+      likedCharacterIds = (likeRes.data || []).map((r) => r.character_id);
+      likedPostIds = new Set((postLikesRes.data || []).map((r) => r.post_id));
+
+      for (const m of chatRes.data || []) {
+        const cid = String(m.character_id);
+        if (!conversations[cid]) conversations[cid] = [];
+        conversations[cid].push({
+          id: String(m.id),
+          sender: m.sender,
+          text: String(m.text),
+          giftName: m.gift_name ?? undefined,
+          createdAt: formatTimeVi(m.created_at),
+        });
+      }
+
+      transactions = (txRes.data || []).map((tx) => ({
+        id: tx.id,
+        code: tx.code,
+        createdAt: formatDateTimeVi(tx.created_at),
+        type: tx.type,
+        description: tx.description,
+        amountDelta: tx.amount_delta,
+        currency: tx.currency,
+        status: tx.status,
+        balanceAfter: tx.balance_after,
+        method: tx.method ?? undefined,
+      }));
+
+      notifications = (notifRes.data || []).map((n) => ({
+        id: n.id,
+        title: n.title,
+        message: n.message,
+        category: n.category,
+        read: n.read,
+        createdAt: formatDateTimeVi(n.created_at),
+      }));
+
+      creator = crRes.data
+        ? {
+            status: crRes.data.status,
+            penName: crRes.data.pen_name,
+            specialty: crRes.data.specialty,
+            appliedAt: crRes.data.applied_at ? formatDateTimeVi(crRes.data.applied_at) : null,
+            followersCount: crRes.data.followers_count,
+            claimedEarningsDiamonds: crRes.data.claimed_earnings_diamonds,
+          }
+        : {
+            status: 'none',
+            penName: req.auth!.profile.name,
+            specialty: 'Nhân vật & HTML tương tác',
+            appliedAt: null,
+            followersCount: 0,
+            claimedEarningsDiamonds: 0,
+          };
+
+      couple = coupleRes.data
+        ? {
+            status: coupleRes.data.status,
+            partnerName: coupleRes.data.partner_name,
+            partnerHandle: coupleRes.data.partner_handle,
+            intimacyPoints: coupleRes.data.intimacy_points,
+            pairedAt: coupleRes.data.paired_at,
+            lastDailyGreetingDate: coupleRes.data.last_daily_greeting_date,
+          }
+        : {
+            status: 'single',
+            partnerName: '',
+            partnerHandle: '',
+            intimacyPoints: 0,
+            pairedAt: null,
+            lastDailyGreetingDate: null,
+          };
+    }
+
+    const commentsByPost = new Map<string, ForumPost['comments']>();
+    for (const c of commentsRes.data || []) {
+      const pid = String(c.post_id);
+      if (!commentsByPost.has(pid)) commentsByPost.set(pid, []);
+      commentsByPost.get(pid)!.push({
+        id: String(c.id),
+        authorName: String(c.author_name),
+        content: String(c.content),
+        createdAt: formatDateTimeVi(c.created_at),
+      });
+    }
+
+    const forumPosts: ForumPost[] = (postsRes.data || []).map((p) => ({
+      id: String(p.id),
+      title: String(p.title),
+      category: p.category,
+      content: String(p.content),
+      authorId: String(p.author_id || ''),
+      authorName: String(p.author_name),
+      createdAt: formatDateTimeVi(p.created_at),
+      likes: Number(p.likes || 0),
+      likedByMe: likedPostIds.has(String(p.id)),
+      comments: commentsByPost.get(String(p.id)) || [],
+    }));
+
+    const todayKey = getTodayDateKeyVi();
+    const normalizedProfile = req.auth?.profile
+      ? {
+          ...req.auth.profile,
+          quests: {
+            ...req.auth.profile.quests,
+            dailyChatDate: todayKey,
+            dailyChatCount:
+              req.auth.profile.quests.dailyChatDate === todayKey
+                ? req.auth.profile.quests.dailyChatCount || 0
+                : 0,
+          },
+        }
+      : null;
+
+    res.json({
+      supabaseConfigured: true,
+      authenticated: Boolean(req.auth),
+      profile: normalizedProfile,
+      characters: (charsRes.data || []).map((c) => mapCharacterRow(c as Record<string, unknown>)),
+      topUpPackages: (packsRes.data || []).map((p) => ({
+        id: p.id,
+        label: p.label,
+        diamonds: p.diamonds,
+        bonusDiamonds: p.bonus_diamonds,
+        priceVnd: p.price_vnd,
+      })),
+      shopItems: (shopRes.data || []).map((s) => ({
+        id: s.id,
+        name: s.name,
+        category: s.category,
+        currency: s.currency,
+        price: s.price,
+        description: s.description,
+        previewKey: s.preview_key,
+        vipOnly: s.vip_only,
+      })),
+      forumPosts,
+      favoriteCharacterIds,
+      likedCharacterIds,
+      conversations,
+      transactions,
+      notifications,
+      creator,
+      couple,
+    });
+  } catch (err) {
+    console.error('Bootstrap error:', err);
+    res.status(500).json({ error: 'Không thể tải dữ liệu từ máy chủ.' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// SAFE PROFILE & SETTINGS UPDATE (Never alters role, diamonds, gold, VIP)
+// ---------------------------------------------------------------------------
+appRouter.patch('/profile', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const patch: Record<string, unknown> = {};
+    if (typeof req.body?.name === 'string' && req.body.name.trim()) {
+      patch.name = req.body.name.trim().slice(0, 60);
+    }
+    if (typeof req.body?.bio === 'string') {
+      patch.bio = req.body.bio.trim().slice(0, 240);
+    }
+    if (req.body?.settings && typeof req.body.settings === 'object') {
+      const rawSettings = req.body.settings as Record<string, unknown>;
+      const safeSettings = { ...req.auth!.profile.settings };
+      if (rawSettings.theme === 'light' || rawSettings.theme === 'dark') {
+        safeSettings.theme = rawSettings.theme;
+      }
+      if (
+        rawSettings.season === 'auto' ||
+        rawSettings.season === 'spring' ||
+        rawSettings.season === 'summer' ||
+        rawSettings.season === 'autumn' ||
+        rawSettings.season === 'winter'
+      ) {
+        safeSettings.season = rawSettings.season;
+      }
+      if (typeof rawSettings.seasonEffectsEnabled === 'boolean') {
+        safeSettings.seasonEffectsEnabled = rawSettings.seasonEffectsEnabled;
+      }
+      if (
+        rawSettings.particleDensity === 'low' ||
+        rawSettings.particleDensity === 'medium' ||
+        rawSettings.particleDensity === 'high'
+      ) {
+        safeSettings.particleDensity = rawSettings.particleDensity;
+      }
+      if (typeof rawSettings.mascotEnabled === 'boolean') {
+        safeSettings.mascotEnabled = rawSettings.mascotEnabled;
+      }
+      if (
+        rawSettings.mascotPose === 'standing' ||
+        rawSettings.mascotPose === 'flying' ||
+        rawSettings.mascotPose === 'perching' ||
+        rawSettings.mascotPose === 'sleeping'
+      ) {
+        safeSettings.mascotPose = rawSettings.mascotPose;
+      }
+      patch.settings = safeSettings;
+    }
+
+    if (Object.keys(patch).length === 0) {
+      res.status(400).json({ error: 'Không có trường hợp lệ để cập nhật.' });
+      return;
+    }
+
+    const { admin } = getSupabaseClients();
+    const { data, error } = await admin
+      .from('profiles')
+      .update(patch)
+      .eq('id', req.auth!.userId)
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      res.status(500).json({ error: 'Không thể cập nhật hồ sơ.' });
+      return;
+    }
+
+    res.json({ ok: true, profile: data });
+  } catch (err) {
+    console.error('Update profile error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AVATAR UPLOAD TO SUPABASE STORAGE
+// ---------------------------------------------------------------------------
+appRouter.post('/upload/avatar', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : '';
+    const match = dataUrl.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) {
+      res.status(400).json({ error: 'Chỉ hỗ trợ ảnh PNG, JPG hoặc WEBP hợp lệ.' });
+      return;
+    }
+
+    const mimeType = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
+    const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
+    const buffer = Buffer.from(match[2], 'base64');
+
+    if (buffer.byteLength > 2 * 1024 * 1024) {
+      res.status(400).json({ error: 'Kích thước ảnh vượt quá 2MB.' });
+      return;
+    }
+
+    const filePath = `${req.auth!.userId}/${Date.now()}.${ext}`;
+    const { admin } = getSupabaseClients();
+
+    const { error: uploadErr } = await admin.storage
+      .from('mintori-avatars')
+      .upload(filePath, buffer, {
+        contentType: mimeType,
+        upsert: true,
+      });
+
+    if (uploadErr) {
+      res.status(500).json({ error: 'Không thể tải ảnh lên Supabase Storage.' });
+      return;
+    }
+
+    const { data: pubData } = admin.storage
+      .from('mintori-avatars')
+      .getPublicUrl(filePath);
+
+    res.json({ ok: true, publicUrl: pubData.publicUrl });
+  } catch (err) {
+    console.error('Avatar upload error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ khi tải ảnh.' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// CHARACTERS CRUD, LIKE & FAVORITE
+// ---------------------------------------------------------------------------
+appRouter.post('/characters', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const type = req.body?.type === 'html' ? 'html' : 'standard';
+    const avatarUrl = typeof req.body?.avatarUrl === 'string' ? req.body.avatarUrl.trim() : '';
+    const category = typeof req.body?.category === 'string' ? req.body.category : 'Bạn đồng hành';
+    const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+    const personality = typeof req.body?.personality === 'string' ? req.body.personality.trim() : '';
+    const greeting = typeof req.body?.greeting === 'string' ? req.body.greeting.trim() : '';
+    const tags = Array.isArray(req.body?.tags) ? req.body.tags.map(String).slice(0, 6) : [];
+    const isPublic = Boolean(req.body?.isPublic ?? true);
+    const htmlContent = type === 'html' && typeof req.body?.htmlContent === 'string' ? req.body.htmlContent : null;
+
+    if (!name || !description || !personality || !greeting) {
+      res.status(400).json({ error: 'Vui lòng điền đầy đủ thông tin nhân vật.' });
+      return;
+    }
+
+    const { admin } = getSupabaseClients();
+    const { data: created, error } = await admin
+      .from('characters')
+      .insert({
+        creator_id: req.auth!.userId,
+        creator_name: req.auth!.profile.name,
+        name,
+        type,
+        avatar_url: avatarUrl,
+        category,
+        description,
+        personality,
+        greeting,
+        tags,
+        is_public: isPublic,
+        html_content: htmlContent,
+        likes: 1,
+      })
+      .select('*')
+      .single();
+
+    if (error || !created) {
+      res.status(500).json({ error: 'Không thể tạo nhân vật.' });
+      return;
+    }
+
+    await admin.from('chat_messages').insert({
+      user_id: req.auth!.userId,
+      character_id: created.id,
+      sender: 'character',
+      text: greeting,
+    });
+
+    res.json({ ok: true, character: mapCharacterRow(created as Record<string, unknown>) });
+  } catch (err) {
+    console.error('Create character error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+appRouter.patch('/characters/:id/visibility', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const { admin } = getSupabaseClients();
+    const { data: char } = await admin
+      .from('characters')
+      .select('id, creator_id, is_public')
+      .eq('id', req.params.id)
+      .maybeSingle();
+
+    if (!char) {
+      res.status(404).json({ error: 'Không tìm thấy nhân vật.' });
+      return;
+    }
+    const isModPlus = ['Owner', 'Super Admin', 'Admin', 'Moderator'].includes(req.auth!.profile.role);
+    if (char.creator_id !== req.auth!.userId && !isModPlus) {
+      res.status(403).json({ error: 'Bạn không có quyền sửa nhân vật này.' });
+      return;
+    }
+
+    await admin
+      .from('characters')
+      .update({ is_public: !char.is_public })
+      .eq('id', char.id);
+
+    res.json({ ok: true, isPublic: !char.is_public });
+  } catch (err) {
+    console.error('Visibility error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+appRouter.delete('/characters/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const { admin } = getSupabaseClients();
+    const { data: char } = await admin
+      .from('characters')
+      .select('id, creator_id')
+      .eq('id', req.params.id)
+      .maybeSingle();
+
+    if (!char) {
+      res.status(404).json({ error: 'Không tìm thấy nhân vật.' });
+      return;
+    }
+    const isModPlus = ['Owner', 'Super Admin', 'Admin', 'Moderator'].includes(req.auth!.profile.role);
+    if (char.creator_id !== req.auth!.userId && !isModPlus) {
+      res.status(403).json({ error: 'Bạn không có quyền xóa nhân vật này.' });
+      return;
+    }
+
+    await admin.from('characters').delete().eq('id', char.id);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Delete char error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+appRouter.post('/characters/:id/favorite', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const { admin } = getSupabaseClients();
+    const userId = req.auth!.userId;
+    const charId = req.params.id;
+    const { data: existing } = await admin
+      .from('character_favorites')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('character_id', charId)
+      .maybeSingle();
+
+    if (existing) {
+      await admin
+        .from('character_favorites')
+        .delete()
+        .eq('user_id', userId)
+        .eq('character_id', charId);
+      res.json({ ok: true, favorited: false });
+    } else {
+      await admin
+        .from('character_favorites')
+        .insert({ user_id: userId, character_id: charId });
+      res.json({ ok: true, favorited: true });
+    }
+  } catch (err) {
+    console.error('Favorite error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+appRouter.post('/characters/:id/like', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const { admin } = getSupabaseClients();
+    const userId = req.auth!.userId;
+    const charId = req.params.id;
+    const [{ data: existing }, { data: char }] = await Promise.all([
+      admin
+        .from('character_likes')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('character_id', charId)
+        .maybeSingle(),
+      admin.from('characters').select('likes').eq('id', charId).maybeSingle(),
+    ]);
+
+    if (!char) {
+      res.status(404).json({ error: 'Không tìm thấy nhân vật.' });
+      return;
+    }
+
+    if (existing) {
+      await admin
+        .from('character_likes')
+        .delete()
+        .eq('user_id', userId)
+        .eq('character_id', charId);
+      const nextLikes = Math.max(0, char.likes - 1);
+      await admin.from('characters').update({ likes: nextLikes }).eq('id', charId);
+      res.json({ ok: true, liked: false, likes: nextLikes });
+    } else {
+      await admin
+        .from('character_likes')
+        .insert({ user_id: userId, character_id: charId });
+      const nextLikes = char.likes + 1;
+      await admin.from('characters').update({ likes: nextLikes }).eq('id', charId);
+      res.json({ ok: true, liked: true, likes: nextLikes });
+    }
+  } catch (err) {
+    console.error('Like error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// CHATS (Gemini API Server-Side), RATE LIMITING, MODERATION & GIFTING
+// ---------------------------------------------------------------------------
+appRouter.post('/chats/:characterId/messages', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    const modCheck = moderateChatText(text);
+    if (!modCheck.safe) {
+      res.status(400).json({ error: modCheck.reason, code: 'CONTENT_BLOCKED' });
+      return;
+    }
+
+    const userId = req.auth!.userId;
+    const rateCheck = checkChatRateLimit(`user:${userId}`);
+    if (!rateCheck.ok) {
+      res.status(429).json({
+        error: rateCheck.error,
+        code: 'RATE_LIMITED',
+        retryAfterSeconds: rateCheck.retryAfterSeconds,
+      });
+      return;
+    }
+
+    const profile = req.auth!.profile;
+    const todayKey = getTodayDateKeyVi();
+    const isVip =
+      (Boolean(profile.vip_expires_at) &&
+        new Date(profile.vip_expires_at!).getTime() > Date.now()) ||
+      profile.role === 'VIP';
+    const dailyLimit = isVip
+      ? APP_CONFIG.chatLimits.dailyVip
+      : APP_CONFIG.chatLimits.dailyStandard;
+    const currentDailyCount =
+      profile.quests.dailyChatDate === todayKey ? profile.quests.dailyChatCount || 0 : 0;
+
+    if (currentDailyCount >= dailyLimit) {
+      res.status(429).json({
+        error: isVip
+          ? `Bạn đã đạt giới hạn ${dailyLimit} lượt chat VIP hôm nay. Hẹn gặp lại bạn vào ngày mai!`
+          : `Bạn đã dùng hết ${dailyLimit} lượt chat miễn phí hôm nay. Nâng cấp VIP để mở khóa ${APP_CONFIG.chatLimits.dailyVip} lượt/ngày!`,
+        code: 'DAILY_LIMIT_REACHED',
+        dailyChatCount: currentDailyCount,
+        dailyChatLimit: dailyLimit,
+      });
+      return;
+    }
+
+    const { admin } = getSupabaseClients();
+    const charId = req.params.characterId;
+    const [{ data: char }, { data: recentRows }] = await Promise.all([
+      admin.from('characters').select('*').eq('id', charId).maybeSingle(),
+      admin
+        .from('chat_messages')
+        .select('sender, text, created_at')
+        .eq('user_id', userId)
+        .eq('character_id', charId)
+        .order('created_at', { ascending: false })
+        .limit(APP_CONFIG.chatLimits.maxHistoryTurns),
+    ]);
+
+    if (!char) {
+      res.status(404).json({ error: 'Không tìm thấy nhân vật.' });
+      return;
+    }
+
+    const history = (recentRows || [])
+      .slice()
+      .reverse()
+      .map((m) => ({
+        sender: (m.sender === 'character'
+          ? 'character'
+          : m.sender === 'system'
+            ? 'system'
+            : 'user') as 'user' | 'character' | 'system',
+        text: String(m.text || ''),
+      }));
+
+    const replyText = await generateCharacterGeminiReply({
+      character: {
+        name: String(char.name || ''),
+        category: String(char.category || 'Bạn đồng hành'),
+        description: String(char.description || ''),
+        personality: String(char.personality || ''),
+        greeting: String(char.greeting || ''),
+        tags: Array.isArray(char.tags) ? char.tags.map(String) : [],
+      },
+      history,
+      userMessage: text,
+    });
+
+    const { data: userMsg } = await admin
+      .from('chat_messages')
+      .insert({ user_id: userId, character_id: charId, sender: 'user', text })
+      .select('*')
+      .single();
+
+    const { data: charMsg } = await admin
+      .from('chat_messages')
+      .insert({ user_id: userId, character_id: charId, sender: 'character', text: replyText })
+      .select('*')
+      .single();
+
+    const nextDailyCount = currentDailyCount + 1;
+    const nextQuests = {
+      ...profile.quests,
+      dailyChatDate: todayKey,
+      dailyChatCount: nextDailyCount,
+    };
+
+    await Promise.all([
+      admin.from('characters').update({ chats_count: (char.chats_count || 0) + 1 }).eq('id', charId),
+      admin.from('profiles').update({ quests: nextQuests }).eq('id', userId),
+    ]);
+
+    res.json({
+      ok: true,
+      userMessage: userMsg
+        ? { id: userMsg.id, sender: 'user', text: userMsg.text, createdAt: formatTimeVi(userMsg.created_at) }
+        : null,
+      replyMessage: charMsg
+        ? { id: charMsg.id, sender: 'character', text: charMsg.text, createdAt: formatTimeVi(charMsg.created_at) }
+        : null,
+      dailyChatCount: nextDailyCount,
+      dailyChatLimit: dailyLimit,
+    });
+  } catch (err) {
+    if (err instanceof GeminiChatError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
+    console.error('Chat message error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ khi kết nối AI trả lời. Vui lòng bấm Gửi lại.', code: 'AI_UNAVAILABLE' });
+  }
+});
+
+// Fallback server-side Gemini endpoint when Supabase is not configured yet
+appRouter.post('/ai/chat', async (req: Request, res: Response) => {
+  try {
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    const modCheck = moderateChatText(text);
+    if (!modCheck.safe) {
+      res.status(400).json({ error: modCheck.reason, code: 'CONTENT_BLOCKED' });
+      return;
+    }
+
+    const clientKey = getClientIpKey(req);
+    const rateCheck = checkChatRateLimit(clientKey);
+    if (!rateCheck.ok) {
+      res.status(429).json({
+        error: rateCheck.error,
+        code: 'RATE_LIMITED',
+        retryAfterSeconds: rateCheck.retryAfterSeconds,
+      });
+      return;
+    }
+
+    const dailyLimit = APP_CONFIG.chatLimits.dailyStandard;
+    const usage = getGuestDailyUsage(clientKey);
+    if (usage.count >= dailyLimit) {
+      res.status(429).json({
+        error: `Bạn đã dùng hết ${dailyLimit} lượt chat hôm nay. Nâng cấp VIP để mở khóa ${APP_CONFIG.chatLimits.dailyVip} lượt/ngày hoặc quay lại vào ngày mai!`,
+        code: 'DAILY_LIMIT_REACHED',
+        dailyChatCount: usage.count,
+        dailyChatLimit: dailyLimit,
+      });
+      return;
+    }
+
+    const rawChar = req.body?.character;
+    if (!rawChar || typeof rawChar !== 'object' || typeof rawChar.name !== 'string') {
+      res.status(400).json({ error: 'Thiếu thông tin nhân vật để trò chuyện.' });
+      return;
+    }
+
+    const rawHistory = Array.isArray(req.body?.history) ? req.body.history : [];
+    const history = rawHistory
+      .slice(-APP_CONFIG.chatLimits.maxHistoryTurns)
+      .filter(
+        (m: unknown): m is { sender: 'user' | 'character' | 'system'; text: string } =>
+          Boolean(m && typeof m === 'object' && typeof (m as { text?: unknown }).text === 'string')
+      )
+      .map((m: { sender?: string; text: string }) => ({
+        sender: (m.sender === 'character'
+          ? 'character'
+          : m.sender === 'system'
+            ? 'system'
+            : 'user') as 'user' | 'character' | 'system',
+        text: m.text,
+      }));
+
+    const replyText = await generateCharacterGeminiReply({
+      character: {
+        name: String(rawChar.name || ''),
+        category: String(rawChar.category || 'Bạn đồng hành'),
+        description: String(rawChar.description || ''),
+        personality: String(rawChar.personality || ''),
+        greeting: String(rawChar.greeting || ''),
+        tags: Array.isArray(rawChar.tags) ? rawChar.tags.map(String) : [],
+      },
+      history,
+      userMessage: text,
+    });
+
+    const nextCount = incrementGuestDailyUsage(clientKey);
+    res.json({
+      ok: true,
+      replyText,
+      dailyChatCount: nextCount,
+      dailyChatLimit: dailyLimit,
+    });
+  } catch (err) {
+    if (err instanceof GeminiChatError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
+    console.error('AI fallback chat error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ khi gọi Gemini API. Vui lòng bấm Gửi lại.', code: 'AI_UNAVAILABLE' });
+  }
+});
+
+appRouter.post('/chats/:characterId/report', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 200) : '';
+    const messageId = typeof req.body?.messageId === 'string' ? req.body.messageId.slice(0, 100) : null;
+    const excerpt = typeof req.body?.excerpt === 'string' ? req.body.excerpt.trim().slice(0, 240) : '';
+
+    if (!reason) {
+      res.status(400).json({ error: 'Vui lòng chọn hoặc nhập lý do báo cáo.' });
+      return;
+    }
+
+    const { admin } = getSupabaseClients();
+    const charId = req.params.characterId;
+    const { data: char } = await admin
+      .from('characters')
+      .select('id, name')
+      .eq('id', charId)
+      .maybeSingle();
+
+    const charName = char?.name || 'Nhân vật Mintori';
+
+    // Store in chat_reports if table exists; fall back gracefully if user hasn't run migration 002 yet
+    const { error: insertErr } = await admin.from('chat_reports').insert({
+      character_id: charId,
+      character_name: charName,
+      message_id: messageId,
+      message_excerpt: excerpt,
+      reporter_id: req.auth!.userId,
+      reporter_name: req.auth!.profile.name,
+      reason,
+    });
+
+    await admin.from('notifications').insert({
+      user_id: req.auth!.userId,
+      title: 'Đã tiếp nhận báo cáo nội dung chat',
+      message: `Cảm ơn bạn đã báo cáo phản hồi từ "${charName}" (${reason}). Đội ngũ kiểm duyệt sẽ rà soát sớm.`,
+      category: 'system',
+    });
+
+    if (insertErr) {
+      console.warn('chat_reports insert note:', insertErr.message);
+    }
+
+    res.json({ ok: true, message: 'Đã gửi báo cáo nội dung chat tới kiểm duyệt viên.' });
+  } catch (err) {
+    console.error('Chat report error:', err);
+    res.status(500).json({ error: 'Không thể gửi báo cáo lúc này.' });
+  }
+});
+
+appRouter.post('/ai/report', async (req: Request, res: Response) => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 200) : '';
+  if (!reason) {
+    res.status(400).json({ error: 'Vui lòng chọn hoặc nhập lý do báo cáo.' });
+    return;
+  }
+  res.json({ ok: true, message: 'Đã ghi nhận báo cáo nội dung phản hồi AI.' });
+});
+
+appRouter.post('/chats/:characterId/gift', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const giftId = typeof req.body?.giftId === 'string' ? req.body.giftId : '';
+    const giftName = typeof req.body?.giftName === 'string' ? req.body.giftName : '';
+    const currency = req.body?.currency === 'diamonds' ? 'diamonds' : 'gold';
+    const price = Math.max(0, Math.floor(Number(req.body?.price) || 0));
+
+    const { admin } = getSupabaseClients();
+    const userId = req.auth!.userId;
+    const profile = req.auth!.profile;
+    const charId = req.params.characterId;
+
+    const { data: char } = await admin.from('characters').select('*').eq('id', charId).maybeSingle();
+    if (!char) {
+      res.status(404).json({ error: 'Không tìm thấy nhân vật.' });
+      return;
+    }
+
+    const currentGiftCount = profile.gift_counts?.[giftId] ?? 0;
+    const useInventory = currentGiftCount > 0;
+    let nextDiamonds = profile.diamonds;
+    let nextGold = profile.gold;
+    const nextGiftCounts = { ...(profile.gift_counts || {}) };
+
+    if (useInventory) {
+      nextGiftCounts[giftId] = Math.max(0, currentGiftCount - 1);
+    } else {
+      const avail = currency === 'diamonds' ? profile.diamonds : profile.gold;
+      if (avail < price) {
+        res.status(400).json({
+          error: `Không đủ ${currency === 'diamonds' ? 'Kim Cương' : 'Vàng'} để tặng quà.`,
+        });
+        return;
+      }
+      if (currency === 'diamonds') nextDiamonds = Math.max(0, profile.diamonds - price);
+      else nextGold = Math.max(0, profile.gold - price);
+    }
+
+    await admin
+      .from('profiles')
+      .update({ diamonds: nextDiamonds, gold: nextGold, gift_counts: nextGiftCounts })
+      .eq('id', userId);
+
+    const shortName = String(char.name).split('—')[0].trim();
+    const sysText = useInventory
+      ? `Bạn đã tặng "${giftName}" (từ kho đồ) cho ${shortName}`
+      : `Bạn đã tặng "${giftName}" (${price} ${currency === 'diamonds' ? 'Kim Cương' : 'Vàng'}) cho ${shortName}`;
+    const thankText = `Ôi cảm ơn bạn vì món quà "${giftName}" nhé! ${shortName} rất trân trọng tình cảm của bạn.`;
+
+    await Promise.all([
+      admin.from('characters').update({ gifts_count: (char.gifts_count || 0) + 1 }).eq('id', charId),
+      admin.from('chat_messages').insert([
+        { user_id: userId, character_id: charId, sender: 'system', text: sysText, gift_name: giftName },
+        { user_id: userId, character_id: charId, sender: 'character', text: thankText },
+      ]),
+    ]);
+
+    if (!useInventory && price > 0) {
+      await admin.from('transactions').insert({
+        user_id: userId,
+        code: generateTxCode(),
+        type: 'gift',
+        description: `Tặng "${giftName}" cho ${shortName}`,
+        amount_delta: -price,
+        currency,
+        status: 'success',
+        balance_after: currency === 'diamonds' ? nextDiamonds : nextGold,
+      });
+    }
+
+    res.json({ ok: true, diamonds: nextDiamonds, gold: nextGold, giftCounts: nextGiftCounts });
+  } catch (err) {
+    console.error('Gift error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ khi tặng quà.' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// WALLET, SHOP, VIP (Authoritative Server Economy)
+// ---------------------------------------------------------------------------
+appRouter.post('/wallet/topup', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const packageId = typeof req.body?.packageId === 'string' ? req.body.packageId : '';
+    const methodName = typeof req.body?.methodName === 'string' ? req.body.methodName : 'MoMo';
+    const outcome =
+      req.body?.outcome === 'success' || req.body?.outcome === 'failed'
+        ? req.body.outcome
+        : 'cancelled';
+
+    const { admin } = getSupabaseClients();
+    const { data: pkg } = await admin
+      .from('topup_packages')
+      .select('*')
+      .eq('id', packageId)
+      .maybeSingle();
+
+    if (!pkg) {
+      res.status(404).json({ error: 'Không tìm thấy gói nạp.' });
+      return;
+    }
+
+    const totalGain = pkg.diamonds + pkg.bonus_diamonds;
+    const nextDiamonds =
+      outcome === 'success' ? req.auth!.profile.diamonds + totalGain : req.auth!.profile.diamonds;
+
+    if (outcome === 'success') {
+      await admin
+        .from('profiles')
+        .update({ diamonds: nextDiamonds })
+        .eq('id', req.auth!.userId);
+    }
+
+    await admin.from('transactions').insert({
+      user_id: req.auth!.userId,
+      code: generateTxCode(),
+      type: 'topup',
+      description: `${pkg.label} (${Number(pkg.price_vnd).toLocaleString('vi-VN')}đ mẫu) qua ${methodName}`,
+      amount_delta: outcome === 'success' ? totalGain : 0,
+      currency: 'diamonds',
+      status: outcome,
+      balance_after: nextDiamonds,
+      method: methodName,
+    });
+
+    res.json({ ok: true, diamonds: nextDiamonds, gold: req.auth!.profile.gold });
+  } catch (err) {
+    console.error('Topup error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+appRouter.post('/wallet/exchange', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const diamondsAmount = Math.floor(Number(req.body?.diamondsAmount));
+    if (!Number.isInteger(diamondsAmount) || diamondsAmount <= 0) {
+      res.status(400).json({ error: 'Số lượng Kim Cương phải là số nguyên dương.' });
+      return;
+    }
+
+    const profile = req.auth!.profile;
+    if (profile.diamonds < diamondsAmount) {
+      res.status(400).json({
+        error: `Không đủ Kim Cương (cần ${diamondsAmount}, hiện có ${profile.diamonds}).`,
+      });
+      return;
+    }
+
+    const goldGained = diamondsAmount * DIAMOND_TO_GOLD_RATE;
+    const nextDiamonds = Math.max(0, profile.diamonds - diamondsAmount);
+    const nextGold = profile.gold + goldGained;
+
+    const { admin } = getSupabaseClients();
+    await admin
+      .from('profiles')
+      .update({ diamonds: nextDiamonds, gold: nextGold })
+      .eq('id', req.auth!.userId);
+
+    await admin.from('transactions').insert([
+      {
+        user_id: req.auth!.userId,
+        code: generateTxCode(),
+        type: 'exchange',
+        description: `Đổi ${diamondsAmount} Kim Cương sang ${goldGained.toLocaleString('vi-VN')} Vàng`,
+        amount_delta: -diamondsAmount,
+        currency: 'diamonds',
+        status: 'success',
+        balance_after: nextDiamonds,
+      },
+      {
+        user_id: req.auth!.userId,
+        code: generateTxCode(),
+        type: 'exchange',
+        description: `Nhận Vàng từ quy đổi (${diamondsAmount} Kim Cương)`,
+        amount_delta: goldGained,
+        currency: 'gold',
+        status: 'success',
+        balance_after: nextGold,
+      },
+    ]);
+
+    res.json({ ok: true, diamonds: nextDiamonds, gold: nextGold });
+  } catch (err) {
+    console.error('Exchange error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+appRouter.post('/shop/buy', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const itemId = typeof req.body?.itemId === 'string' ? req.body.itemId : '';
+    const { admin } = getSupabaseClients();
+    const { data: item } = await admin.from('shop_items').select('*').eq('id', itemId).maybeSingle();
+    if (!item) {
+      res.status(404).json({ error: 'Không tìm thấy vật phẩm.' });
+      return;
+    }
+
+    const profile = req.auth!.profile;
+    if (item.category !== 'gift' && profile.inventory_item_ids.includes(item.id)) {
+      res.status(400).json({ error: 'Vật phẩm này đã có trong kho đồ của bạn.' });
+      return;
+    }
+
+    const avail = item.currency === 'diamonds' ? profile.diamonds : profile.gold;
+    if (avail < item.price) {
+      res.status(400).json({
+        error: `Không đủ ${item.currency === 'diamonds' ? 'Kim Cương' : 'Vàng'} để mua "${item.name}".`,
+      });
+      return;
+    }
+
+    const nextDiamonds = item.currency === 'diamonds' ? Math.max(0, profile.diamonds - item.price) : profile.diamonds;
+    const nextGold = item.currency === 'gold' ? Math.max(0, profile.gold - item.price) : profile.gold;
+    const nextInventory =
+      item.category !== 'gift' ? [...profile.inventory_item_ids, item.id] : profile.inventory_item_ids;
+    const nextGiftCounts =
+      item.category === 'gift'
+        ? { ...(profile.gift_counts || {}), [item.id]: (profile.gift_counts?.[item.id] ?? 0) + 1 }
+        : profile.gift_counts;
+
+    await admin
+      .from('profiles')
+      .update({
+        diamonds: nextDiamonds,
+        gold: nextGold,
+        inventory_item_ids: nextInventory,
+        gift_counts: nextGiftCounts,
+      })
+      .eq('id', req.auth!.userId);
+
+    await admin.from('transactions').insert({
+      user_id: req.auth!.userId,
+      code: generateTxCode(),
+      type: 'shop',
+      description: `Mua "${item.name}"`,
+      amount_delta: -item.price,
+      currency: item.currency,
+      status: 'success',
+      balance_after: item.currency === 'diamonds' ? nextDiamonds : nextGold,
+    });
+
+    res.json({
+      ok: true,
+      diamonds: nextDiamonds,
+      gold: nextGold,
+      inventoryItemIds: nextInventory,
+      giftCounts: nextGiftCounts,
+    });
+  } catch (err) {
+    console.error('Shop buy error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+appRouter.post('/shop/equip', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const itemId = typeof req.body?.itemId === 'string' ? req.body.itemId : '';
+    const profile = req.auth!.profile;
+    const { admin } = getSupabaseClients();
+    const { data: item } = await admin.from('shop_items').select('*').eq('id', itemId).maybeSingle();
+    if (!item || !profile.inventory_item_ids.includes(item.id)) {
+      res.status(400).json({ error: 'Bạn chưa sở hữu vật phẩm này.' });
+      return;
+    }
+
+    const patch: Record<string, string | null> = {};
+    if (item.category === 'avatar_frame') {
+      patch.equipped_avatar_frame = profile.equipped_avatar_frame === item.id ? null : item.id;
+    } else if (item.category === 'chat_bg') {
+      patch.equipped_chat_bg = profile.equipped_chat_bg === item.id ? null : item.id;
+    } else if (item.category === 'bird_skin') {
+      patch.equipped_bird_skin = profile.equipped_bird_skin === item.id ? 'skin_snow' : item.id;
+    } else if (item.category === 'season_effect') {
+      patch.equipped_season_effect = profile.equipped_season_effect === item.id ? null : item.id;
+    }
+
+    await admin.from('profiles').update(patch).eq('id', req.auth!.userId);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Equip error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+appRouter.post('/vip/purchase', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const planId = req.body?.planId;
+    const plan = APP_CONFIG.vipPlans.find((p) => p.id === planId);
+    if (!plan) {
+      res.status(404).json({ error: 'Không tìm thấy gói VIP.' });
+      return;
+    }
+
+    const profile = req.auth!.profile;
+    if (profile.diamonds < plan.priceDiamonds) {
+      res.status(400).json({
+        error: `Không đủ Kim Cương (cần ${plan.priceDiamonds}, hiện có ${profile.diamonds}).`,
+      });
+      return;
+    }
+
+    const nextDiamonds = Math.max(0, profile.diamonds - plan.priceDiamonds);
+    const nextGold = profile.gold + plan.bonusGold;
+    const baseTime =
+      profile.vip_expires_at && new Date(profile.vip_expires_at).getTime() > Date.now()
+        ? new Date(profile.vip_expires_at).getTime()
+        : Date.now();
+    const nextExpiry = new Date(baseTime + plan.durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const nextInventory = profile.inventory_item_ids.includes('frame_vip_gold')
+      ? profile.inventory_item_ids
+      : [...profile.inventory_item_ids, 'frame_vip_gold'];
+
+    const { admin } = getSupabaseClients();
+    await admin
+      .from('profiles')
+      .update({
+        diamonds: nextDiamonds,
+        gold: nextGold,
+        vip_expires_at: nextExpiry,
+        inventory_item_ids: nextInventory,
+        equipped_avatar_frame: profile.equipped_avatar_frame ?? 'frame_vip_gold',
+        role: profile.role === 'User' ? 'VIP' : profile.role,
+      })
+      .eq('id', req.auth!.userId);
+
+    await Promise.all([
+      admin.from('transactions').insert({
+        user_id: req.auth!.userId,
+        code: generateTxCode(),
+        type: 'vip',
+        description: `Đăng ký ${plan.name}`,
+        amount_delta: -plan.priceDiamonds,
+        currency: 'diamonds',
+        status: 'success',
+        balance_after: nextDiamonds,
+      }),
+      admin.from('notifications').insert({
+        user_id: req.auth!.userId,
+        title: `Kích hoạt ${plan.name}`,
+        message: `Tài khoản đã bật VIP (+${plan.bonusGold} Vàng & Khung Ánh Kim).`,
+        category: 'reward',
+      }),
+    ]);
+
+    res.json({ ok: true, diamonds: nextDiamonds, gold: nextGold, vipExpiresAt: nextExpiry });
+  } catch (err) {
+    console.error('VIP error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// QUESTS, CREATOR, FORUM, COUPLE, NOTIFICATIONS
+// ---------------------------------------------------------------------------
+appRouter.post('/quests/checkin', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const { admin } = getSupabaseClients();
+  const nextQuests = { ...req.auth!.profile.quests, dailyCheckInDone: true };
+  await admin.from('profiles').update({ quests: nextQuests }).eq('id', req.auth!.userId);
+  res.json({ ok: true, quests: nextQuests });
+});
+
+appRouter.post('/quests/recommend', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const { admin } = getSupabaseClients();
+  const nextQuests = {
+    ...req.auth!.profile.quests,
+    weeklyRecommendCount: (req.auth!.profile.quests.weeklyRecommendCount || 0) + 1,
+  };
+  await admin.from('profiles').update({ quests: nextQuests }).eq('id', req.auth!.userId);
+  res.json({ ok: true, quests: nextQuests });
+});
+
+appRouter.post('/quests/invite', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const raw = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
+  const myCode = `MINT-${req.auth!.userId.slice(-4).toUpperCase()}`;
+  if (raw.length < 5) {
+    res.status(400).json({ error: 'Mã mời phải có ít nhất 5 ký tự.' });
+    return;
+  }
+  if (raw === myCode) {
+    res.status(400).json({ error: 'Không thể dùng chính mã mời của bạn.' });
+    return;
+  }
+  if (req.auth!.profile.quests.inviteFriendUsed) {
+    res.status(400).json({ error: 'Bạn đã sử dụng mã mời trước đó rồi.' });
+    return;
+  }
+
+  const { admin } = getSupabaseClients();
+  const nextQuests = { ...req.auth!.profile.quests, inviteFriendUsed: true };
+  await admin.from('profiles').update({ quests: nextQuests }).eq('id', req.auth!.userId);
+  res.json({ ok: true, quests: nextQuests });
+});
+
+appRouter.post('/quests/claim', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const questId = typeof req.body?.questId === 'string' ? req.body.questId : '';
+    const baseRewards: Record<string, { title: string; gold: number }> = {
+      q_daily_checkin: { title: 'Điểm danh hôm nay', gold: 100 },
+      q_daily_chat: { title: 'Trò chuyện cùng nhân vật', gold: 150 },
+      q_weekly_create: { title: 'Sáng tạo nhân vật mới', gold: 300 },
+      q_weekly_recommend: { title: 'Đề xuất nhân vật hay', gold: 200 },
+      q_once_invite: { title: 'Nhập mã mời bạn bè', gold: 500 },
+    };
+
+    const meta = baseRewards[questId];
+    if (!meta) {
+      res.status(404).json({ error: 'Không tìm thấy nhiệm vụ.' });
+      return;
+    }
+
+    const profile = req.auth!.profile;
+    if (profile.quests.claimedQuestIds.includes(questId)) {
+      res.status(400).json({ error: 'Nhiệm vụ này đã nhận thưởng rồi.' });
+      return;
+    }
+
+    const vipActive =
+      Boolean(profile.vip_expires_at) &&
+      new Date(profile.vip_expires_at!).getTime() > Date.now();
+    const rewardGold = vipActive ? Math.round(meta.gold * 1.2) : meta.gold;
+    const nextGold = profile.gold + rewardGold;
+    const nextQuests = {
+      ...profile.quests,
+      claimedQuestIds: [...profile.quests.claimedQuestIds, questId],
+    };
+
+    const { admin } = getSupabaseClients();
+    await admin
+      .from('profiles')
+      .update({ gold: nextGold, quests: nextQuests })
+      .eq('id', req.auth!.userId);
+
+    await admin.from('transactions').insert({
+      user_id: req.auth!.userId,
+      code: generateTxCode(),
+      type: 'quest',
+      description: `Thưởng nhiệm vụ: ${meta.title}`,
+      amount_delta: rewardGold,
+      currency: 'gold',
+      status: 'success',
+      balance_after: nextGold,
+    });
+
+    res.json({ ok: true, gold: nextGold, rewardGold, quests: nextQuests });
+  } catch (err) {
+    console.error('Claim quest error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+appRouter.post('/creator/apply', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const penName = typeof req.body?.penName === 'string' ? req.body.penName.trim() : '';
+  const specialty = typeof req.body?.specialty === 'string' ? req.body.specialty.trim() : '';
+  if (!penName || !specialty) {
+    res.status(400).json({ error: 'Vui lòng nhập bút danh và thế mạnh sáng tạo.' });
+    return;
+  }
+
+  const { admin } = getSupabaseClients();
+  await admin.from('creator_applications').upsert({
+    user_id: req.auth!.userId,
+    status: 'pending',
+    pen_name: penName,
+    specialty,
+    applied_at: new Date().toISOString(),
+  });
+  res.json({ ok: true });
+});
+
+appRouter.post('/creator/claim', requireAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const { admin } = getSupabaseClients();
+    const userId = req.auth!.userId;
+    const [{ data: cr }, { data: chars }] = await Promise.all([
+      admin.from('creator_applications').select('*').eq('user_id', userId).maybeSingle(),
+      admin.from('characters').select('gifts_count, chats_count').eq('creator_id', userId),
+    ]);
+
+    if (!cr || cr.status !== 'approved') {
+      res.status(400).json({ error: 'Hồ sơ Nhà Sáng Tạo chưa được duyệt.' });
+      return;
+    }
+
+    const totalGifts = (chars || []).reduce((sum, c) => sum + (c.gifts_count || 0), 0);
+    const totalChats = (chars || []).reduce((sum, c) => sum + (c.chats_count || 0), 0);
+    const charsCount = (chars || []).length;
+    const grossDiamonds = Math.max(
+      charsCount > 0 ? 20 : 0,
+      totalGifts * 4 + Math.floor(totalChats / 20) + charsCount * 10
+    );
+    const totalShare = Math.floor((grossDiamonds * CREATOR_SHARE_PERCENT) / 100);
+    const available = Math.max(0, totalShare - (cr.claimed_earnings_diamonds || 0));
+
+    if (available <= 0) {
+      res.status(400).json({ error: 'Hiện chưa có thu nhập khả dụng để rút.' });
+      return;
+    }
+
+    const nextDiamonds = req.auth!.profile.diamonds + available;
+    await Promise.all([
+      admin.from('profiles').update({ diamonds: nextDiamonds }).eq('id', userId),
+      admin
+        .from('creator_applications')
+        .update({ claimed_earnings_diamonds: cr.claimed_earnings_diamonds + available })
+        .eq('user_id', userId),
+      admin.from('transactions').insert({
+        user_id: userId,
+        code: generateTxCode(),
+        type: 'creator',
+        description: `Thu nhập Nhà Sáng Tạo (${CREATOR_SHARE_PERCENT}%)`,
+        amount_delta: available,
+        currency: 'diamonds',
+        status: 'success',
+        balance_after: nextDiamonds,
+      }),
+    ]);
+
+    res.json({ ok: true, diamonds: nextDiamonds, claimed: available });
+  } catch (err) {
+    console.error('Creator claim error:', err);
+    res.status(500).json({ error: 'Lỗi máy chủ.' });
+  }
+});
+
+appRouter.post('/forum/posts', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
+  const category = req.body?.category || 'Thảo luận';
+  if (!title || !content) {
+    res.status(400).json({ error: 'Vui lòng nhập tiêu đề và nội dung bài viết.' });
+    return;
+  }
+
+  const { admin } = getSupabaseClients();
+  const { data } = await admin
+    .from('forum_posts')
+    .insert({
+      author_id: req.auth!.userId,
+      author_name: req.auth!.profile.name,
+      title,
+      category,
+      content,
+    })
+    .select('*')
+    .single();
+  res.json({ ok: true, post: data });
+});
+
+appRouter.post('/forum/posts/:id/like', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const { admin } = getSupabaseClients();
+  const postId = req.params.id;
+  const userId = req.auth!.userId;
+  const [{ data: existing }, { data: post }] = await Promise.all([
+    admin.from('forum_post_likes').select('*').eq('user_id', userId).eq('post_id', postId).maybeSingle(),
+    admin.from('forum_posts').select('likes').eq('id', postId).maybeSingle(),
+  ]);
+  if (!post) {
+    res.status(404).json({ error: 'Không tìm thấy bài viết.' });
+    return;
+  }
+
+  if (existing) {
+    await admin.from('forum_post_likes').delete().eq('user_id', userId).eq('post_id', postId);
+    await admin.from('forum_posts').update({ likes: Math.max(0, post.likes - 1) }).eq('id', postId);
+  } else {
+    await admin.from('forum_post_likes').insert({ user_id: userId, post_id: postId });
+    await admin.from('forum_posts').update({ likes: post.likes + 1 }).eq('id', postId);
+  }
+  res.json({ ok: true });
+});
+
+appRouter.post('/forum/posts/:id/comments', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
+  if (!content) {
+    res.status(400).json({ error: 'Vui lòng nhập nội dung bình luận.' });
+    return;
+  }
+  const { admin } = getSupabaseClients();
+  await admin.from('forum_comments').insert({
+    post_id: req.params.id,
+    author_id: req.auth!.userId,
+    author_name: req.auth!.profile.name,
+    content,
+  });
+  res.json({ ok: true });
+});
+
+appRouter.post('/forum/posts/:id/report', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+  if (!reason) {
+    res.status(400).json({ error: 'Vui lòng nhập lý do báo cáo.' });
+    return;
+  }
+  const { admin } = getSupabaseClients();
+  const { data: post } = await admin
+    .from('forum_posts')
+    .select('id, title')
+    .eq('id', req.params.id)
+    .maybeSingle();
+  if (!post) {
+    res.status(404).json({ error: 'Không tìm thấy bài viết.' });
+    return;
+  }
+
+  await admin.from('forum_reports').insert({
+    post_id: post.id,
+    post_title: post.title,
+    reporter_id: req.auth!.userId,
+    reporter_name: req.auth!.profile.name,
+    reason,
+  });
+  res.json({ ok: true });
+});
+
+appRouter.post('/couple/invite', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const partnerName = typeof req.body?.partnerName === 'string' ? req.body.partnerName.trim() : '';
+  const partnerHandle = typeof req.body?.partnerHandle === 'string' ? req.body.partnerHandle.trim() : '';
+  if (!partnerName || !partnerHandle) {
+    res.status(400).json({ error: 'Vui lòng nhập tên và handle người bạn muốn mời.' });
+    return;
+  }
+  const { admin } = getSupabaseClients();
+  await admin.from('couple_links').upsert({
+    user_id: req.auth!.userId,
+    status: 'outgoing_pending',
+    partner_name: partnerName,
+    partner_handle: partnerHandle.startsWith('@') ? partnerHandle : `@${partnerHandle}`,
+    intimacy_points: 0,
+    paired_at: null,
+    last_daily_greeting_date: null,
+  });
+  res.json({ ok: true });
+});
+
+appRouter.post('/couple/accept', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const { admin } = getSupabaseClients();
+  const todayLabel = new Date().toLocaleDateString('vi-VN');
+  const { data: current } = await admin
+    .from('couple_links')
+    .select('*')
+    .eq('user_id', req.auth!.userId)
+    .maybeSingle();
+
+  await admin.from('couple_links').upsert({
+    user_id: req.auth!.userId,
+    status: 'paired',
+    partner_name: current?.partner_name || 'Bạn đồng hành',
+    partner_handle: current?.partner_handle || '@mintori.couple',
+    intimacy_points: Math.max(20, current?.intimacy_points || 0),
+    paired_at: todayLabel,
+  });
+  res.json({ ok: true });
+});
+
+appRouter.post('/couple/decline', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const { admin } = getSupabaseClients();
+  await admin.from('couple_links').upsert({
+    user_id: req.auth!.userId,
+    status: 'single',
+    partner_name: '',
+    partner_handle: '',
+    intimacy_points: 0,
+    paired_at: null,
+    last_daily_greeting_date: null,
+  });
+  res.json({ ok: true });
+});
+
+appRouter.post('/couple/greeting', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const { admin } = getSupabaseClients();
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const { data: current } = await admin
+    .from('couple_links')
+    .select('*')
+    .eq('user_id', req.auth!.userId)
+    .maybeSingle();
+
+  if (!current || current.status !== 'paired' || current.last_daily_greeting_date === todayKey) {
+    res.json({ ok: true });
+    return;
+  }
+
+  await admin
+    .from('couple_links')
+    .update({
+      intimacy_points: (current.intimacy_points || 0) + 15,
+      last_daily_greeting_date: todayKey,
+    })
+    .eq('user_id', req.auth!.userId);
+  res.json({ ok: true });
+});
+
+appRouter.post('/couple/flower', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const cost = 50;
+  const profile = req.auth!.profile;
+  if (profile.gold < cost) {
+    res.status(400).json({ error: `Không đủ Vàng (cần ${cost}, hiện có ${profile.gold}).` });
+    return;
+  }
+
+  const { admin } = getSupabaseClients();
+  const { data: current } = await admin
+    .from('couple_links')
+    .select('*')
+    .eq('user_id', req.auth!.userId)
+    .maybeSingle();
+  if (!current || current.status !== 'paired') {
+    res.status(400).json({ error: 'Bạn chưa kết nối Couple.' });
+    return;
+  }
+
+  const nextGold = Math.max(0, profile.gold - cost);
+  await Promise.all([
+    admin.from('profiles').update({ gold: nextGold }).eq('id', req.auth!.userId),
+    admin
+      .from('couple_links')
+      .update({ intimacy_points: (current.intimacy_points || 0) + 25 })
+      .eq('user_id', req.auth!.userId),
+    admin.from('transactions').insert({
+      user_id: req.auth!.userId,
+      code: generateTxCode(),
+      type: 'gift',
+      description: `Tặng hoa Couple cho ${current.partner_name}`,
+      amount_delta: -cost,
+      currency: 'gold',
+      status: 'success',
+      balance_after: nextGold,
+    }),
+  ]);
+
+  res.json({ ok: true, gold: nextGold });
+});
+
+appRouter.post('/notifications/read-all', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const { admin } = getSupabaseClients();
+  await admin.from('notifications').update({ read: true }).eq('user_id', req.auth!.userId);
+  res.json({ ok: true });
+});
+
+appRouter.post('/notifications/:id/read', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const { admin } = getSupabaseClients();
+  await admin
+    .from('notifications')
+    .update({ read: true })
+    .eq('id', req.params.id)
+    .eq('user_id', req.auth!.userId);
+  res.json({ ok: true });
+});
+
+appRouter.delete('/notifications/read', requireAuth, async (req: AuthedRequest, res: Response) => {
+  const { admin } = getSupabaseClients();
+  await admin
+    .from('notifications')
+    .delete()
+    .eq('user_id', req.auth!.userId)
+    .eq('read', true);
+  res.json({ ok: true });
+});

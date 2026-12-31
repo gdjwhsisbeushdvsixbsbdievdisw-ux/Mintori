@@ -1,0 +1,6 @@
+{
+  "name": "Mintori",
+  "description": "Khám phá, tạo và trò chuyện với nhân vật cùng cộng đồng và kinh tế token trên Mintori.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
