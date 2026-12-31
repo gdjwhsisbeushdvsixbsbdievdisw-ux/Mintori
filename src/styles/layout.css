@@ -1,0 +1,325 @@
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* TopBar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  height: var(--topbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+html.dark .topbar {
+  background: rgba(15, 34, 51, 0.85);
+}
+
+.brand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #0284c7, #14b8a6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.topbar-search {
+  flex: 1 1 280px;
+  max-width: 420px;
+  position: relative;
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .topbar-search {
+    display: block;
+  }
+}
+
+.topbar-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.topbar-search input {
+  width: 100%;
+  height: 38px;
+  padding: 0 14px 0 38px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.topbar-search input:focus {
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wallet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.wallet-pill:hover {
+  border-color: var(--color-primary);
+  background: var(--color-surface-subtle);
+}
+
+.wallet-pill-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wallet-pill-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--color-border);
+}
+
+@media (max-width: 520px) {
+  .wallet-pill-gold {
+    display: none;
+  }
+  .wallet-pill-sep {
+    display: none;
+  }
+  .brand-name {
+    font-size: 1.05rem;
+  }
+}
+
+.notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-surface);
+}
+
+/* Main Content */
+.main-content {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 16px calc(var(--bottomnav-height) + 28px);
+}
+
+@media (min-width: 900px) {
+  .main-content {
+    padding: 24px 24px calc(var(--bottomnav-height) + 32px);
+  }
+}
+
+/* Bottom Navigation */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  height: var(--bottomnav-height);
+  display: flex;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid var(--color-border);
+}
+
+html.dark .bottom-nav {
+  background: rgba(15, 34, 51, 0.9);
+}
+
+.bottom-nav-inner {
+  width: 100%;
+  max-width: 680px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 6px 8px;
+  gap: 4px;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-item:hover {
+  color: var(--color-text);
+  background: var(--color-surface-subtle);
+}
+
+.nav-item.is-active {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+/* Seasonal Particles Layer */
+.seasonal-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+.season-particle {
+  position: absolute;
+  top: -24px;
+  opacity: 0.68;
+  animation-name: season-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes season-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(26px, 50vh, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(-14px, 110vh, 0) rotate(360deg);
+  }
+}
+
+/* Mascot Bird Floating Corner */
+.mascot-widget {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--bottomnav-height) + 14px);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.mascot-bubble {
+  max-width: 190px;
+  padding: 7px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-md);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.mascot-btn {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  transition: transform 0.2s ease;
+}
+
+.mascot-btn:hover {
+  transform: translateY(-3px) scale(1.05);
+}
+
+.mascot-btn.pose-flying {
+  animation: mascot-float 2.6s ease-in-out infinite;
+}
+
+.mascot-btn.pose-perching {
+  animation: mascot-bob 4s ease-in-out infinite;
+}
+
+@keyframes mascot-float {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-10px) rotate(3deg); }
+}
+
+@keyframes mascot-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}

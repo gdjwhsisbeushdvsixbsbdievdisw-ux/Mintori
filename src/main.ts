@@ -1,0 +1,13 @@
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/layout.css';
+import './styles/pages.css';
+import './styles/overlays.css';
+
+import { MintoriApp } from './app/MintoriApp';
+
+const mountNode = document.getElementById('app') ?? document.getElementById('root');
+if (mountNode) {
+  const app = new MintoriApp(mountNode);
+  app.mount();
+}

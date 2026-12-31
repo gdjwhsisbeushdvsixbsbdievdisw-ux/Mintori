@@ -8,6 +8,21 @@ import { getSupabaseClients, getSupabaseEnv } from '../supabase.ts';
 
 export const authRouter = Router();
 
+function formatAuthError(message: string | undefined, fallback: string): string {
+  const raw = (message || '').trim();
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes('fetch failed') ||
+    lower.includes('network') ||
+    lower.includes('enotfound') ||
+    lower.includes('econnrefused') ||
+    lower.includes('502')
+  ) {
+    return 'Không thể kết nối tới máy chủ Supabase (dự án có thể đang tạm dừng hoặc sai SUPABASE_URL). Vui lòng kiểm tra trên Supabase Dashboard.';
+  }
+  return raw || fallback;
+}
+
 authRouter.get('/public-config', (_req, res: Response) => {
   const env = getSupabaseEnv();
   res.json({
@@ -54,7 +69,9 @@ authRouter.post('/register', async (req, res: Response) => {
     });
 
     if (error) {
-      res.status(400).json({ error: error.message || 'Không thể đăng ký tài khoản.' });
+      const msg = formatAuthError(error.message, 'Không thể đăng ký tài khoản.');
+      const status = msg.includes('Không thể kết nối') ? 502 : 400;
+      res.status(status).json({ error: msg });
       return;
     }
 
@@ -107,9 +124,9 @@ authRouter.post('/login', async (req, res: Response) => {
     const { data, error } = await anon.auth.signInWithPassword({ email, password });
 
     if (error || !data.session || !data.user) {
-      res.status(401).json({
-        error: error?.message || 'Email hoặc mật khẩu chưa chính xác.',
-      });
+      const msg = formatAuthError(error?.message, 'Email hoặc mật khẩu chưa chính xác.');
+      const status = msg.includes('Không thể kết nối') ? 502 : 401;
+      res.status(status).json({ error: msg });
       return;
     }
 
@@ -159,7 +176,9 @@ authRouter.post('/forgot-password', async (req, res: Response) => {
     });
 
     if (error) {
-      res.status(400).json({ error: error.message || 'Không thể gửi email đặt lại mật khẩu.' });
+      const msg = formatAuthError(error.message, 'Không thể gửi email đặt lại mật khẩu.');
+      const status = msg.includes('Không thể kết nối') ? 502 : 400;
+      res.status(status).json({ error: msg });
       return;
     }
 
