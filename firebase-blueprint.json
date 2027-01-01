@@ -1,146 +1,62 @@
 {
   "entities": {
-    "Profile": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile stored per Firebase Auth UID (contains PII email).",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "maxLength": 128 },
-        "name": { "type": "string", "maxLength": 60 },
-        "handle": { "type": "string", "maxLength": 60 },
-        "role": { "type": "string", "maxLength": 32 },
-        "bio": { "type": "string", "maxLength": 240 },
-        "diamonds": { "type": "number" },
-        "gold": { "type": "number" },
-        "vip_expires_at": { "type": "string", "maxLength": 64 },
-        "inventory_item_ids": { "type": "array", "items": { "type": "string" } },
-        "gift_counts": { "type": "object" },
-        "equipped": { "type": "object" },
-        "quests": { "type": "object" },
-        "settings": { "type": "object" }
-      }
-    },
-    "Character": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string", "maxLength": 128 },
-        "creator_id": { "type": "string", "maxLength": 128 },
-        "creator_name": { "type": "string", "maxLength": 60 },
-        "name": { "type": "string", "maxLength": 80 },
-        "type": { "type": "string", "maxLength": 32 },
-        "avatar_url": { "type": "string", "maxLength": 500 },
-        "category": { "type": "string", "maxLength": 50 },
-        "description": { "type": "string", "maxLength": 500 },
-        "personality": { "type": "string", "maxLength": 500 },
-        "greeting": { "type": "string", "maxLength": 500 },
-        "tags": { "type": "array", "items": { "type": "string" } },
-        "is_public": { "type": "boolean" },
-        "html_content": { "type": "string", "maxLength": 50000 },
-        "likes": { "type": "number" },
-        "chats_count": { "type": "number" },
-        "gifts_count": { "type": "number" },
-        "created_at": { "type": "string", "maxLength": 64 }
-      }
-    },
-    "ChatMessage": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string", "maxLength": 128 },
-        "user_id": { "type": "string", "maxLength": 128 },
-        "character_id": { "type": "string", "maxLength": 128 },
-        "sender": { "type": "string", "maxLength": 32 },
-        "text": { "type": "string", "maxLength": 5000 },
-        "gift_name": { "type": "string", "maxLength": 100 },
-        "created_at": { "type": "string", "maxLength": 64 }
-      }
-    },
-    "Transaction": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string", "maxLength": 128 },
-        "user_id": { "type": "string", "maxLength": 128 },
-        "code": { "type": "string", "maxLength": 32 },
-        "type": { "type": "string", "maxLength": 32 },
-        "description": { "type": "string", "maxLength": 200 },
-        "amount_delta": { "type": "number" },
-        "currency": { "type": "string", "maxLength": 32 },
-        "status": { "type": "string", "maxLength": 32 },
-        "balance_after": { "type": "number" },
-        "method": { "type": "string", "maxLength": 50 },
-        "created_at": { "type": "string", "maxLength": 64 }
-      }
-    },
-    "Notification": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string", "maxLength": 128 },
-        "user_id": { "type": "string", "maxLength": 128 },
-        "title": { "type": "string", "maxLength": 120 },
-        "message": { "type": "string", "maxLength": 500 },
-        "category": { "type": "string", "maxLength": 32 },
-        "read": { "type": "boolean" },
-        "created_at": { "type": "string", "maxLength": 64 }
-      }
-    },
-    "ForumPost": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string", "maxLength": 128 },
-        "title": { "type": "string", "maxLength": 150 },
-        "category": { "type": "string", "maxLength": 50 },
-        "content": { "type": "string", "maxLength": 2000 },
-        "author_id": { "type": "string", "maxLength": 128 },
-        "author_name": { "type": "string", "maxLength": 60 },
-        "likes": { "type": "number" },
-        "created_at": { "type": "string", "maxLength": 64 }
-      }
-    },
-    "ForumComment": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string", "maxLength": 128 },
-        "post_id": { "type": "string", "maxLength": 128 },
-        "author_name": { "type": "string", "maxLength": 60 },
-        "content": { "type": "string", "maxLength": 500 },
-        "created_at": { "type": "string", "maxLength": 64 }
-      }
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the user."
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Public handle prefixed with @."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified email address (private owner-only PII)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL from Google profile."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["google"],
+          "description": "Authentication provider identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "name", "handle", "email", "provider", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
-    "paths": {
-      "profiles/{userId}": {
-        "entity": "Profile",
-        "read": "request.auth != null",
-        "write": "request.auth != null && request.auth.uid == userId"
-      },
-      "characters/{characterId}": {
-        "entity": "Character",
-        "read": "true",
-        "write": "request.auth != null"
-      },
-      "chat_messages/{messageId}": {
-        "entity": "ChatMessage",
-        "read": "request.auth != null && resource.data.user_id == request.auth.uid",
-        "write": "request.auth != null"
-      },
-      "transactions/{txId}": {
-        "entity": "Transaction",
-        "read": "request.auth != null && resource.data.user_id == request.auth.uid",
-        "write": "request.auth != null"
-      },
-      "notifications/{notifId}": {
-        "entity": "Notification",
-        "read": "request.auth != null && resource.data.user_id == request.auth.uid",
-        "write": "request.auth != null"
-      },
-      "forum_posts/{postId}": {
-        "entity": "ForumPost",
-        "read": "true",
-        "write": "request.auth != null"
-      },
-      "forum_comments/{commentId}": {
-        "entity": "ForumComment",
-        "read": "true",
-        "write": "request.auth != null"
-      }
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only private profile documents for Firebase Google Sign-In users."
     }
   }
 }

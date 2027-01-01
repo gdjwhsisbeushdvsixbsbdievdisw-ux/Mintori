@@ -1,77 +1,80 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /test/connection {
-      allow read, write: if true;
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
     }
 
-    match /profiles/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    match /characters/{characterId} {
-      allow read: if true;
-      allow write: if request.auth != null;
+    function incoming() {
+      return request.resource.data;
     }
 
-    match /chat_messages/{messageId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+    function existing() {
+      return resource.data;
     }
 
-    match /transactions/{txId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    match /notifications/{notifId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
-    match /forum_posts/{postId} {
-      allow read: if true;
-      allow write: if request.auth != null;
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
     }
 
-    match /forum_comments/{commentId} {
-      allow read: if true;
-      allow write: if request.auth != null;
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'handle', 'email', 'provider', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'handle', 'email', 'photoURL', 'provider', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.handle is string
+        && data.handle.size() >= 1
+        && data.handle.size() <= 60
+        && data.email is string
+        && data.email.size() <= 254
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.provider is string
+        && data.provider == 'google'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
-    match /character_favorites/{favId} {
-      allow read, write: if request.auth != null;
-    }
+    // Owner-only private profile documents (PII isolated; no list/enumeration allowed)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
 
-    match /character_likes/{likeId} {
-      allow read, write: if request.auth != null;
-    }
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
 
-    match /forum_post_likes/{likeId} {
-      allow read, write: if request.auth != null;
-    }
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'handle', 'email', 'photoURL', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().provider == existing().provider
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
 
-    match /topup_packages/{pkgId} {
-      allow read: if true;
-      allow write: if request.auth != null;
-    }
-
-    match /shop_items/{itemId} {
-      allow read: if true;
-      allow write: if request.auth != null;
-    }
-
-    match /creator_applications/{appId} {
-      allow read, write: if request.auth != null;
-    }
-
-    match /couple_links/{linkId} {
-      allow read, write: if request.auth != null;
-    }
-
-    match /chat_reports/{reportId} {
-      allow read, write: if request.auth != null;
+      allow delete: if false;
     }
   }
 }

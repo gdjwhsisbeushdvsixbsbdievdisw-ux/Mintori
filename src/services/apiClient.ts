@@ -31,6 +31,7 @@ export async function apiRequest<T>(
 
     const res = await fetch(path, {
       ...options,
+      credentials: options.credentials ?? 'include',
       headers,
     });
 

@@ -16,50 +16,70 @@
   justify-content: space-between;
   gap: 12px;
   padding: 0 16px;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
   border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, var(--shadow-xs);
+  transition: background-color var(--dur-med) var(--ease-out), border-color var(--dur-med) var(--ease-out);
 }
 
 html.dark .topbar {
-  background: rgba(15, 34, 51, 0.85);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, var(--shadow-xs);
+}
+
+@media (min-width: 900px) {
+  .topbar {
+    padding: 0 28px;
+  }
 }
 
 .brand-btn {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   border: 0;
   background: transparent;
-  padding: 4px;
+  padding: 4px 6px 4px 2px;
   border-radius: 12px;
   flex-shrink: 0;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.brand-btn:hover {
+  transform: translateY(-1px);
+}
+
+.brand-btn:hover .brand-mark {
+  transform: rotate(-6deg) scale(1.06);
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.36);
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #0284c7, #14b8a6);
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0284c7 0%, #14b8a6 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.28);
+  transition: transform var(--dur-med) var(--ease-spring), box-shadow var(--dur-med) var(--ease-out);
 }
 
 .brand-name {
   font-family: var(--font-display);
-  font-size: 1.18rem;
+  font-size: 1.22rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--color-text);
+  white-space: nowrap;
 }
 
 .topbar-search {
   flex: 1 1 280px;
-  max-width: 420px;
+  max-width: 440px;
   position: relative;
   display: none;
 }
@@ -72,29 +92,42 @@ html.dark .topbar {
 
 .topbar-search-icon {
   position: absolute;
-  left: 12px;
+  left: 13px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--color-text-muted);
   pointer-events: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.topbar-search:focus-within .topbar-search-icon {
+  color: var(--color-primary);
 }
 
 .topbar-search input {
   width: 100%;
-  height: 38px;
-  padding: 0 14px 0 38px;
-  border-radius: 12px;
+  height: 40px;
+  padding: 0 15px 0 40px;
+  border-radius: 999px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-subtle);
   color: var(--color-text);
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   outline: none;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-med) var(--ease-out);
+}
+
+.topbar-search input:hover {
+  border-color: var(--color-border-strong);
 }
 
 .topbar-search input:focus {
   border-color: var(--color-primary);
   background: var(--color-surface);
-  box-shadow: 0 0 0 3px var(--color-primary-soft);
+  box-shadow: 0 0 0 3.5px var(--color-primary-soft), var(--shadow-sm);
 }
 
 .topbar-actions {
@@ -107,31 +140,42 @@ html.dark .topbar {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 38px;
-  padding: 0 12px;
-  border-radius: 12px;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .wallet-pill:hover {
   border-color: var(--color-primary);
   background: var(--color-surface-subtle);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.wallet-pill:active {
+  transform: scale(0.97);
 }
 
 .wallet-pill-item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .wallet-pill-sep {
   width: 1px;
-  height: 16px;
-  background: var(--color-border);
+  height: 15px;
+  background: var(--color-border-strong);
 }
 
 @media (max-width: 520px) {
@@ -142,7 +186,7 @@ html.dark .topbar {
     display: none;
   }
   .brand-name {
-    font-size: 1.05rem;
+    font-size: 1.08rem;
   }
 }
 
@@ -162,24 +206,29 @@ html.dark .topbar {
   align-items: center;
   justify-content: center;
   border: 2px solid var(--color-surface);
+  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
 }
 
 /* Main Content */
 .main-content {
   flex: 1 1 auto;
   width: 100%;
-  max-width: 1180px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 20px 16px calc(var(--bottomnav-height) + 28px);
+  padding: 20px 16px calc(var(--bottomnav-height) + 40px);
+}
+
+.main-content > * {
+  animation: view-enter var(--dur-slow) var(--ease-out);
 }
 
 @media (min-width: 900px) {
   .main-content {
-    padding: 24px 24px calc(var(--bottomnav-height) + 32px);
+    padding: 28px 28px calc(var(--bottomnav-height) + 48px);
   }
 }
 
-/* Bottom Navigation */
+/* Bottom Navigation — sleek full-width on mobile, floating dock on desktop */
 .bottom-nav {
   position: fixed;
   left: 0;
@@ -189,14 +238,13 @@ html.dark .topbar {
   height: var(--bottomnav-height);
   display: flex;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  align-items: center;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
   border-top: 1px solid var(--color-border);
-}
-
-html.dark .bottom-nav {
-  background: rgba(15, 34, 51, 0.9);
+  box-shadow: 0 -4px 20px rgba(2, 42, 74, 0.06);
 }
 
 .bottom-nav-inner {
@@ -204,23 +252,54 @@ html.dark .bottom-nav {
   max-width: 680px;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  padding: 6px 8px;
+  padding: 5px 8px;
   gap: 4px;
 }
 
+@media (min-width: 768px) {
+  .bottom-nav {
+    left: 50%;
+    right: auto;
+    bottom: 16px;
+    transform: translateX(-50%);
+    width: auto;
+    min-width: 500px;
+    height: 62px;
+    border-radius: 22px;
+    border: 1px solid var(--color-border-strong);
+    box-shadow: var(--shadow-md);
+    padding: 0 6px;
+  }
+  .bottom-nav-inner {
+    padding: 5px 4px;
+    gap: 6px;
+  }
+}
+
 .nav-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
+  min-height: 48px;
+  padding: 6px 8px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 15px;
   background: transparent;
   color: var(--color-text-muted);
   font-size: 0.7rem;
   font-weight: 600;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.nav-item .icon-svg {
+  transition: transform var(--dur-med) var(--ease-spring);
 }
 
 .nav-item:hover {
@@ -228,9 +307,33 @@ html.dark .bottom-nav {
   background: var(--color-surface-subtle);
 }
 
+.nav-item:active {
+  transform: scale(0.94);
+}
+
 .nav-item.is-active {
   color: var(--color-primary);
   background: var(--color-primary-soft);
+}
+
+.nav-item.is-active .icon-svg {
+  transform: translateY(-1px) scale(1.06);
+}
+
+.nav-indicator {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%) scaleX(0);
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+
+.nav-item.is-active .nav-indicator {
+  transform: translateX(-50%) scaleX(1);
 }
 
 /* Seasonal Particles Layer */
@@ -245,10 +348,11 @@ html.dark .bottom-nav {
 .season-particle {
   position: absolute;
   top: -24px;
-  opacity: 0.68;
+  opacity: 0.62;
   animation-name: season-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
+  will-change: transform;
 }
 
 @keyframes season-fall {
@@ -267,51 +371,53 @@ html.dark .bottom-nav {
 .mascot-widget {
   position: fixed;
   right: 16px;
-  bottom: calc(var(--bottomnav-height) + 14px);
+  bottom: calc(var(--bottomnav-height) + 18px);
   z-index: 45;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 6px;
+  gap: 8px;
   pointer-events: auto;
 }
 
 .mascot-bubble {
-  max-width: 190px;
-  padding: 7px 12px;
-  border-radius: 14px 14px 4px 14px;
+  max-width: 210px;
+  padding: 8px 13px;
+  border-radius: 15px 15px 4px 15px;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   box-shadow: var(--shadow-md);
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--color-text);
+  animation: view-enter var(--dur-med) var(--ease-spring);
 }
 
 .mascot-btn {
   width: 58px;
   height: 58px;
   border-radius: 999px;
-  border: 2px solid var(--color-border-strong);
+  border: 1.5px solid var(--color-border-strong);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 4px;
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-med) var(--ease-spring), box-shadow var(--dur-med) var(--ease-out);
 }
 
 .mascot-btn:hover {
-  transform: translateY(-3px) scale(1.05);
+  transform: translateY(-4px) scale(1.07);
+  box-shadow: var(--shadow-lg);
 }
 
 .mascot-btn.pose-flying {
-  animation: mascot-float 2.6s ease-in-out infinite;
+  animation: mascot-float 2.8s ease-in-out infinite;
 }
 
 .mascot-btn.pose-perching {
-  animation: mascot-bob 4s ease-in-out infinite;
+  animation: mascot-bob 4.2s ease-in-out infinite;
 }
 
 @keyframes mascot-float {

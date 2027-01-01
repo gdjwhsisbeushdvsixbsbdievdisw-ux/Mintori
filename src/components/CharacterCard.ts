@@ -18,7 +18,7 @@ export function renderCharacterCardHtml(opts: CharacterCardRenderOptions): strin
       <div class="char-card-media" data-char-select="${escapeAttr(character.id)}">
         ${
           imgSrc
-            ? `<img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(character.name)}" loading="lazy" />`
+            ? `<img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(character.name)}" loading="lazy" referrerpolicy="no-referrer" />`
             : `<div class="char-card-fallback">
                 ${iconSvg(character.type === 'html' ? 'code2' : 'sparkles', 30)}
                 <span>${character.type === 'html' ? 'HTML Sandbox' : escapeHtml(character.category)}</span>
@@ -30,12 +30,14 @@ export function renderCharacterCardHtml(opts: CharacterCardRenderOptions): strin
       <div class="char-card-body">
         <h3 class="char-card-title" data-char-select="${escapeAttr(character.id)}">${escapeHtml(character.name)}</h3>
         <p class="char-card-desc">${escapeHtml(character.description)}</p>
-        <div class="row-wrap">
-          ${character.tags
-            .slice(0, 3)
-            .map((t) => `<span class="tag-chip tag-chip-muted">#${escapeHtml(t)}</span>`)
-            .join('')}
-        </div>
+        ${
+          character.tags.length > 0
+            ? `<div class="char-card-tags">${character.tags
+                .slice(0, 3)
+                .map((t) => `#${escapeHtml(t)}`)
+                .join(' · ')}</div>`
+            : ''
+        }
 
         <div class="char-card-footer">
           <div class="char-stats">
@@ -44,8 +46,9 @@ export function renderCharacterCardHtml(opts: CharacterCardRenderOptions): strin
               class="stat-btn ${isLiked ? 'is-liked' : ''}"
               data-char-like="${escapeAttr(character.id)}"
               aria-label="Thích"
+              aria-pressed="${isLiked ? 'true' : 'false'}"
             >
-              ${iconSvg('heart', 14, isLiked)}
+              ${iconSvg('heart', 15, isLiked)}
               <span class="font-mono-num">${escapeHtml(formatNumberVi(character.likes))}</span>
             </button>
             <button
@@ -53,8 +56,9 @@ export function renderCharacterCardHtml(opts: CharacterCardRenderOptions): strin
               class="stat-btn ${isFavorite ? 'is-faved' : ''}"
               data-char-fav="${escapeAttr(character.id)}"
               aria-label="Lưu yêu thích"
+              aria-pressed="${isFavorite ? 'true' : 'false'}"
             >
-              ${iconSvg('bookmark', 14, isFavorite)}
+              ${iconSvg('bookmark', 15, isFavorite)}
             </button>
           </div>
           <button

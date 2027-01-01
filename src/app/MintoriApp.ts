@@ -42,6 +42,15 @@ import { SeasonalEffectsController } from '../components/SeasonalEffects';
 import { TopBarComponent } from '../components/TopBar';
 import { AdminModalController } from '../overlays/AdminModal';
 import { AuthModalController, type AuthModalMode } from '../overlays/AuthModal';
+import {
+  auth,
+  formatFirebaseAuthError,
+  onAuthStateChanged,
+  signInWithFirebaseGoogle,
+  signOutFirebase,
+  syncFirebaseUserProfile,
+  testConnection,
+} from '../firebase/client';
 import { CoupleModalController } from '../overlays/CoupleModal';
 import { CreatorModalController } from '../overlays/CreatorModal';
 import { ForumModalController } from '../overlays/ForumModal';
@@ -156,6 +165,13 @@ export class MintoriApp {
   private supabaseConfigured = false;
   private isAuthenticated = false;
   private authEmail = '';
+  private oauthUser: {
+    id: string;
+    name: string;
+    email: string;
+    avatarUrl: string | null;
+    provider: 'google' | 'facebook';
+  } | null = null;
   private authModalOpen = false;
   private authModalMode: AuthModalMode = 'login';
   private adminTransactions: TransactionRecord[] | null = null;
@@ -510,12 +526,91 @@ export class MintoriApp {
       }
     }
 
+    void testConnection();
+
+    onAuthStateChanged(auth, (fbUser) => {
+      if (!fbUser) return;
+      void syncFirebaseUserProfile(fbUser)
+        .then((profile) => {
+          this.oauthUser = {
+            id: profile.uid,
+            name: profile.name,
+            email: profile.email,
+            avatarUrl: profile.photoURL || null,
+            provider: 'google',
+          };
+          this.isAuthenticated = true;
+          this.authEmail = profile.email || 'Tài khoản Google';
+          this.setState((prev) => ({
+            ...prev,
+            user: {
+              ...prev.user,
+              id: profile.uid,
+              name: profile.name,
+              handle: profile.handle,
+            },
+          }));
+        })
+        .catch(() => {
+          // Keep user signed in with Auth metadata if Firestore sync fails transiently
+          const name = fbUser.displayName?.trim() || fbUser.email?.split('@')[0] || 'Thành viên Google';
+          const email = fbUser.email || '';
+          this.oauthUser = {
+            id: fbUser.uid,
+            name,
+            email,
+            avatarUrl: fbUser.photoURL || null,
+            provider: 'google',
+          };
+          this.isAuthenticated = true;
+          this.authEmail = email || 'Tài khoản Google';
+          this.setState((prev) => ({
+            ...prev,
+            user: {
+              ...prev.user,
+              id: fbUser.uid,
+              name,
+              handle: email ? `@${email.split('@')[0]}` : '@google_user',
+            },
+          }));
+        });
+    });
+
+    if (!this.isAuthenticated) {
+      await this.loadOAuthSession();
+    }
+
     await this.refreshBootstrap();
 
     if (recoveryType === 'recovery' && getApiAccessToken()) {
       this.openAuth('reset');
     }
   }
+
+  private loadOAuthSession = async (): Promise<boolean> => {
+    const res = await apiRequest<{
+      authenticated: boolean;
+      user: {
+        id: string;
+        name: string;
+        email: string;
+        avatarUrl: string | null;
+        provider: 'google' | 'facebook';
+      } | null;
+    }>('/api/auth/session');
+
+    if (res.ok && res.data?.authenticated && res.data.user) {
+      this.oauthUser = res.data.user;
+      this.isAuthenticated = true;
+      this.authEmail =
+        res.data.user.email ||
+        (res.data.user.provider === 'google' ? 'Tài khoản Google' : 'Tài khoản Facebook');
+      return true;
+    }
+
+    this.oauthUser = null;
+    return false;
+  };
 
   private loadAdminOverview = async (role: UserRole, configured: boolean): Promise<void> => {
     if (!configured || !getApiAccessToken() || !hasAdminAccess(role)) {
@@ -569,19 +664,33 @@ export class MintoriApp {
     const data = res.data;
     if (!data.supabaseConfigured) {
       this.supabaseConfigured = false;
-      this.isAuthenticated = false;
+      this.isAuthenticated = Boolean(this.oauthUser);
       if (typeof data.dailyChatLimit === 'number') {
         this.serverDailyChatLimit = data.dailyChatLimit;
       }
-      if (typeof data.dailyChatCount === 'number') {
+      if (this.oauthUser || typeof data.dailyChatCount === 'number') {
         const todayKey = getTodayClientDateKey();
+        const oUser = this.oauthUser;
         this.setState((prev) => ({
           ...prev,
-          quests: {
-            ...prev.quests,
-            dailyChatDate: todayKey,
-            dailyChatCount: data.dailyChatCount ?? prev.quests.dailyChatCount,
-          },
+          user: oUser
+            ? {
+                ...prev.user,
+                id: oUser.id,
+                name: oUser.name,
+                handle: oUser.email
+                  ? `@${oUser.email.split('@')[0]}`
+                  : `@${oUser.provider}_user`,
+              }
+            : prev.user,
+          quests:
+            typeof data.dailyChatCount === 'number'
+              ? {
+                  ...prev.quests,
+                  dailyChatDate: todayKey,
+                  dailyChatCount: data.dailyChatCount ?? prev.quests.dailyChatCount,
+                }
+              : prev.quests,
         }));
       } else {
         this.renderAll();
@@ -591,7 +700,7 @@ export class MintoriApp {
 
     this.supabaseConfigured = true;
     this.serverDailyChatLimit = null;
-    this.isAuthenticated = Boolean(data.authenticated && data.profile);
+    this.isAuthenticated = Boolean((data.authenticated && data.profile) || this.oauthUser);
 
     const storedUiSettings = safeReadStorage<Partial<AppSettings>>(
       UI_SETTINGS_STORAGE_KEY,
@@ -615,7 +724,16 @@ export class MintoriApp {
             bio: serverProfile.bio,
             vipExpiresAt: serverProfile.vip_expires_at,
           }
-        : GUEST_USER;
+        : this.oauthUser
+          ? {
+              ...GUEST_USER,
+              id: this.oauthUser.id,
+              name: this.oauthUser.name,
+              handle: this.oauthUser.email
+                ? `@${this.oauthUser.email.split('@')[0]}`
+                : `@${this.oauthUser.provider}_user`,
+            }
+          : GUEST_USER;
 
       const nextWallet = serverProfile
         ? { diamonds: serverProfile.diamonds, gold: serverProfile.gold }
@@ -765,6 +883,110 @@ export class MintoriApp {
     return { ok: true };
   };
 
+  private handleSendOtp = async (
+    email: string,
+    name?: string
+  ): Promise<{ ok: boolean; message?: string; retryAfterSeconds?: number; error?: string }> => {
+    const res = await apiRequest<{
+      ok: boolean;
+      message?: string;
+      retryAfterSeconds?: number;
+    }>('/api/auth/otp/send', {
+      method: 'POST',
+      body: JSON.stringify({ email, name }),
+    });
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: res.error || 'Không thể gửi mã OTP.',
+      };
+    }
+
+    return {
+      ok: true,
+      message: res.data?.message,
+      retryAfterSeconds: res.data?.retryAfterSeconds ?? 60,
+    };
+  };
+
+  private handleVerifyOtp = async (
+    email: string,
+    token: string,
+    name?: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const res = await apiRequest<{
+      accessToken: string;
+      profile: ServerProfilePayload;
+    }>('/api/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({ email, token, name }),
+    });
+
+    if (!res.ok || !res.data?.accessToken) {
+      return { ok: false, error: res.error || 'Mã OTP không đúng hoặc đã hết hạn.' };
+    }
+
+    setApiAccessToken(res.data.accessToken);
+    this.authEmail = email;
+    this.isAuthenticated = true;
+    await this.refreshBootstrap();
+    this.showToast('Xác minh OTP thành công!');
+    return { ok: true };
+  };
+
+  private handleGoogleSignIn = async (): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const fbUser = await signInWithFirebaseGoogle();
+      let name = fbUser.displayName?.trim() || fbUser.email?.split('@')[0] || 'Thành viên Google';
+      let email = fbUser.email || '';
+      let handle = email ? `@${email.split('@')[0]}` : '@google_user';
+      let photoURL = fbUser.photoURL || null;
+
+      try {
+        const profile = await syncFirebaseUserProfile(fbUser);
+        name = profile.name;
+        email = profile.email;
+        handle = profile.handle;
+        photoURL = profile.photoURL || null;
+      } catch {
+        // Error already logged by handleFirestoreError; proceed with verified Firebase Auth profile
+      }
+
+      this.oauthUser = {
+        id: fbUser.uid,
+        name,
+        email,
+        avatarUrl: photoURL,
+        provider: 'google',
+      };
+      this.isAuthenticated = true;
+      this.authEmail = email || 'Tài khoản Google';
+      this.setState((prev) => ({
+        ...prev,
+        user: {
+          ...prev.user,
+          id: fbUser.uid,
+          name,
+          handle,
+        },
+      }));
+      this.showToast(`Xin chào ${name}! Đã đăng nhập bằng Google.`);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: formatFirebaseAuthError(error) };
+    }
+  };
+
+  private handleOAuthSuccess = async (): Promise<void> => {
+    const ok = await this.loadOAuthSession();
+    if (ok && this.oauthUser) {
+      await this.refreshBootstrap();
+      const label = this.oauthUser.provider === 'google' ? 'Google' : 'Facebook';
+      this.showToast(`Xin chào ${this.oauthUser.name}! Đã đăng nhập bằng ${label}.`);
+    }
+  };
+
   private handleForgotPassword = async (
     email: string
   ): Promise<{ ok: boolean; message?: string; error?: string }> => {
@@ -795,6 +1017,17 @@ export class MintoriApp {
 
   private handleLogout = async (): Promise<void> => {
     setApiAccessToken(null);
+    if (auth.currentUser) {
+      try {
+        await signOutFirebase();
+      } catch {
+        // Ignore transient signOut errors
+      }
+    }
+    if (this.oauthUser) {
+      await apiRequest('/api/auth/logout', { method: 'POST' });
+    }
+    this.oauthUser = null;
     this.isAuthenticated = false;
     this.authEmail = '';
     this.closeActiveModal();
@@ -2890,8 +3123,12 @@ export class MintoriApp {
       },
       onLogin: this.handleLogin,
       onRegister: this.handleRegister,
+      onSendOtp: this.handleSendOtp,
+      onVerifyOtp: this.handleVerifyOtp,
       onForgotPassword: this.handleForgotPassword,
       onUpdatePassword: this.handleUpdatePassword,
+      onGoogleSignIn: this.handleGoogleSignIn,
+      onOAuthSuccess: this.handleOAuthSuccess,
     });
   }
 }

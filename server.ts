@@ -7,6 +7,7 @@ import { optionalAuth } from './server/authMiddleware.ts';
 import { adminRouter } from './server/routes/adminRoutes.ts';
 import { appRouter } from './server/routes/appRoutes.ts';
 import { authRouter } from './server/routes/authRoutes.ts';
+import { oauthApiRouter, oauthCallbackRouter } from './server/routes/oauthRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,10 +19,14 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '4mb' }));
 
+  // OAuth callback routes (must run before Vite/static catch-all)
+  app.use('/auth/callback', oauthCallbackRouter);
+
   // Attach verified Supabase user context if Bearer token is present
   app.use('/api', optionalAuth);
 
   // API routes
+  app.use('/api/auth', oauthApiRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api', appRouter);

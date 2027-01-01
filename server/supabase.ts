@@ -15,16 +15,23 @@ function isValidHttpUrl(value: string): boolean {
 export function getSupabaseEnv() {
   const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
   const anonKey = (
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.SUPABASE_ANON_KEY ||
     process.env.VITE_SUPABASE_ANON_KEY ||
     ''
   ).trim();
-  const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const serviceRoleKey = (
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    ''
+  ).trim();
+  const jwksUrl = (process.env.SUPABASE_JWKS_URL || '').trim();
 
   return {
     url,
     anonKey,
     serviceRoleKey,
+    jwksUrl,
     configured: Boolean(
       url &&
         anonKey &&

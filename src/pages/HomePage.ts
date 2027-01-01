@@ -44,9 +44,10 @@ export class HomePage {
     container.innerHTML = `
       <div class="stack-5">
         <section class="hero-banner">
-          <img class="hero-banner-img" src="${escapeAttr(HERO_BANNER_IMAGE)}" alt="Mintori" />
+          <img class="hero-banner-img" src="${escapeAttr(HERO_BANNER_IMAGE)}" alt="Mintori" referrerpolicy="no-referrer" />
           <div class="hero-banner-scrim"></div>
           <div class="hero-content">
+            <span class="hero-kicker">Không gian sáng tạo &amp; trò chuyện nhân vật</span>
             <h1 class="hero-title">Khám phá &amp; trò chuyện nhân vật trên ${escapeHtml(APP_CONFIG.brandName)}</h1>
             <p class="hero-desc">
               Tạo nhân vật của riêng bạn, nhúng thẻ HTML tương tác an toàn và đồng hành cùng cộng đồng ấm áp.
@@ -56,7 +57,7 @@ export class HomePage {
                 ${iconSvg('compass', 16)}
                 <span>Khám phá ngay</span>
               </button>
-              <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.92);color:#0f293d;" data-home-nav="create">
+              <button type="button" class="btn btn-hero-glass" data-home-nav="create">
                 ${iconSvg('plusCircle', 16)}
                 <span>Tạo nhân vật</span>
               </button>
@@ -68,7 +69,7 @@ export class HomePage {
           <div class="section-head">
             <div>
               <h2 class="section-title">Nhân vật nổi bật</h2>
-              <p class="section-sub">Được cộng đồng yêu thích nhất tuần này</p>
+              <p class="section-sub">Được cộng đồng yêu thích nhất tuần này · ${displayFeatured.length} nhân vật</p>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" data-home-nav="explore">
               <span>Xem tất cả</span>
@@ -77,7 +78,7 @@ export class HomePage {
           </div>
           ${
             displayFeatured.length === 0
-              ? `<div class="surface-box" style="text-align:center;padding:28px;color:var(--color-text-muted);">
+              ? `<div class="surface-box" style="text-align:center;padding:34px;color:var(--color-text-muted);">
                   Không tìm thấy nhân vật khớp từ khóa "${escapeHtml(props.searchQuery)}".
                 </div>`
               : `<div class="char-grid">
@@ -96,28 +97,31 @@ export class HomePage {
 
         <section class="stack-3">
           <div class="section-head">
-            <h2 class="section-title">Bắt đầu nhanh</h2>
+            <div>
+              <h2 class="section-title">Bắt đầu nhanh</h2>
+              <p class="section-sub">Truy cập ngay các khu vực chính của Mintori</p>
+            </div>
           </div>
           <div class="quick-grid">
             <button type="button" class="quick-tile" data-home-nav="explore">
-              <span class="quick-tile-icon">${iconSvg('compass', 18)}</span>
-              <strong style="font-size:0.9rem;">Khám phá</strong>
-              <span style="font-size:0.76rem;color:var(--color-text-muted);">Lọc nhân vật &amp; diễn đàn</span>
+              <span class="quick-tile-icon">${iconSvg('compass', 19)}</span>
+              <span class="quick-tile-title">Khám phá</span>
+              <span class="quick-tile-sub">Lọc nhân vật theo chủ đề &amp; diễn đàn</span>
             </button>
             <button type="button" class="quick-tile" data-home-nav="create">
-              <span class="quick-tile-icon" style="background:var(--color-mint-soft);color:var(--color-mint);">${iconSvg('code2', 18)}</span>
-              <strong style="font-size:0.9rem;">Tạo HTML Sandbox</strong>
-              <span style="font-size:0.76rem;color:var(--color-text-muted);">Tự thiết kế nhân vật tương tác</span>
+              <span class="quick-tile-icon is-mint">${iconSvg('code2', 19)}</span>
+              <span class="quick-tile-title">Tạo HTML Sandbox</span>
+              <span class="quick-tile-sub">Tự thiết kế thẻ nhân vật tương tác</span>
             </button>
             <button type="button" class="quick-tile" data-home-nav="messages">
-              <span class="quick-tile-icon">${iconSvg('messageCircle', 18)}</span>
-              <strong style="font-size:0.9rem;">Tin nhắn AI</strong>
-              <span style="font-size:0.76rem;color:var(--color-text-muted);">Trò chuyện &amp; tặng quà</span>
+              <span class="quick-tile-icon">${iconSvg('messageCircle', 19)}</span>
+              <span class="quick-tile-title">Tin nhắn AI</span>
+              <span class="quick-tile-sub">Trò chuyện mượt mà &amp; tặng quà</span>
             </button>
             <button type="button" class="quick-tile" data-home-nav="profile">
-              <span class="quick-tile-icon" style="background:var(--color-gold-soft);color:var(--color-gold);">${iconSvg('user', 18)}</span>
-              <strong style="font-size:0.9rem;">Hồ sơ &amp; VIP</strong>
-              <span style="font-size:0.76rem;color:var(--color-text-muted);">Cửa hàng, nhiệm vụ &amp; ví</span>
+              <span class="quick-tile-icon is-gold">${iconSvg('user', 19)}</span>
+              <span class="quick-tile-title">Hồ sơ &amp; VIP</span>
+              <span class="quick-tile-sub">Cửa hàng, nhiệm vụ &amp; ví token</span>
             </button>
           </div>
         </section>

@@ -53,23 +53,61 @@ export async function ensureUserProfile(
   email: string,
   displayName?: string
 ): Promise<DbProfileRow> {
-  const { admin } = getSupabaseClients();
-  const { data: existing } = await admin
-    .from('profiles')
-    .select('*')
-    .eq('id', userId)
-    .maybeSingle();
-
-  if (existing) {
-    return existing as DbProfileRow;
-  }
-
   const fallbackName =
     displayName?.trim() || email.split('@')[0] || 'Thành viên Mintori';
   const cleanHandleBase = (email.split('@')[0] || 'mintori')
     .toLowerCase()
     .replace(/[^a-z0-9._]/g, '');
   const handle = `@${cleanHandleBase || 'user'}.${userId.replace(/-/g, '').slice(0, 4)}`;
+
+  const makeDefaultProfile = (): DbProfileRow => ({
+    id: userId,
+    name: fallbackName,
+    handle,
+    bio: 'Người bạn đồng hành tại Mintori',
+    avatar_url: null,
+    role: 'User',
+    diamonds: 20,
+    gold: 500,
+    vip_expires_at: null,
+    equipped_avatar_frame: null,
+    equipped_chat_bg: null,
+    equipped_bird_skin: 'skin_snow',
+    equipped_season_effect: null,
+    inventory_item_ids: ['skin_snow'],
+    gift_counts: {},
+    settings: {
+      theme: 'light',
+      season: 'auto',
+      seasonEffectsEnabled: true,
+      particleDensity: 'medium',
+      mascotEnabled: true,
+      mascotPose: 'standing',
+    },
+    quests: {
+      dailyCheckInDone: false,
+      dailyChatCount: 0,
+      weeklyRecommendCount: 0,
+      inviteFriendUsed: false,
+      claimedQuestIds: [],
+    },
+    created_at: new Date().toISOString(),
+  });
+
+  const { admin } = getSupabaseClients();
+  const { data: existing, error: selectErr } = await admin
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (selectErr && (selectErr.code === 'PGRST205' || selectErr.code === '42P01')) {
+    return makeDefaultProfile();
+  }
+
+  if (existing) {
+    return existing as DbProfileRow;
+  }
 
   const { data: created, error } = await admin
     .from('profiles')
@@ -83,6 +121,10 @@ export async function ensureUserProfile(
     })
     .select('*')
     .single();
+
+  if (error && (error.code === 'PGRST205' || error.code === '42P01')) {
+    return makeDefaultProfile();
+  }
 
   if (error || !created) {
     throw new Error('Không thể khởi tạo hồ sơ người dùng trên máy chủ.');

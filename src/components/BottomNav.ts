@@ -37,6 +37,7 @@ export class BottomNavComponent {
               >
                 ${iconSvg(item.icon, 20)}
                 <span>${item.label}</span>
+                <span class="nav-indicator" aria-hidden="true"></span>
               </button>
             `
           ).join('')}
