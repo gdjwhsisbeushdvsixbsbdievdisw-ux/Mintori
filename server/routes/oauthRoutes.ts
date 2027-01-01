@@ -125,7 +125,7 @@ oauthApiRouter.post('/logout', (req: Request, res: Response) => {
   const sessionId = cookies[SESSION_COOKIE_NAME];
   if (sessionId) {
     const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
-    if (!isAllowedRequestOrigin(originHeader)) {
+    if (!isAllowedRequestOrigin(originHeader, req)) {
       res.status(403).json({ error: 'Yêu cầu đăng xuất không hợp lệ (Origin mismatch).' });
       return;
     }

@@ -6,7 +6,7 @@ import {
 } from '../authMiddleware.ts';
 import { getSupabaseClients, getSupabaseEnv } from '../supabase.ts';
 
-import { getExpectedOrigin } from '../oauthHelpers.ts';
+import { isAllowedRequestOrigin } from '../oauthHelpers.ts';
 
 export const authRouter = Router();
 
@@ -385,7 +385,7 @@ authRouter.post('/forgot-password', async (req, res: Response) => {
     if (typeof req.body?.redirectTo === 'string') {
       try {
         const parsed = new URL(req.body.redirectTo);
-        if (parsed.origin === getExpectedOrigin()) {
+        if (isAllowedRequestOrigin(parsed.origin, req)) {
           redirectBase = parsed.origin;
         }
       } catch {

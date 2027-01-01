@@ -36,7 +36,11 @@ export const STATE_COOKIE_NAME = 'oauth_state_nonce';
 export const SESSION_COOKIE_NAME = 'oauth_session';
 
 export function getAppUrl(): string {
-  const raw = process.env['APP_URL'] || 'http://localhost:3000';
+  const raw =
+    process.env['APP_URL'] ||
+    process.env['SHARED_APP_URL'] ||
+    (process.env['VERCEL_URL'] ? `https://${process.env['VERCEL_URL']}` : '') ||
+    'http://localhost:3000';
   return raw.replace(/\/+$/, '');
 }
 
@@ -48,9 +52,34 @@ export function getExpectedOrigin(): string {
   }
 }
 
-export function isAllowedRequestOrigin(originHeader: string | undefined): boolean {
+export function isAllowedRequestOrigin(originHeader: string | undefined, req?: Request): boolean {
   if (!originHeader) return false;
-  return originHeader === getExpectedOrigin();
+  if (originHeader === getExpectedOrigin()) return true;
+
+  for (const candidate of [
+    process.env['SHARED_APP_URL'],
+    process.env['VERCEL_URL'] ? `https://${process.env['VERCEL_URL']}` : undefined,
+  ]) {
+    if (candidate) {
+      try {
+        if (originHeader === new URL(candidate).origin) return true;
+      } catch {
+        // ignore invalid env URL
+      }
+    }
+  }
+
+  if (req) {
+    const host = req.get('host');
+    if (host) {
+      const proto = req.protocol === 'https' ? 'https' : 'http';
+      if (originHeader === `${proto}://${host}` || originHeader === `https://${host}`) {
+        return true;
+      }
+    }
+  }
+
+  return false;
 }
 
 export function getOAuthRedirectUri(provider: OAuthProvider): string {
