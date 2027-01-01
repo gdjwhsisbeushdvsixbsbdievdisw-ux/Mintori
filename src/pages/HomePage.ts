@@ -94,37 +94,6 @@ export class HomePage {
                 </div>`
           }
         </section>
-
-        <section class="stack-3">
-          <div class="section-head">
-            <div>
-              <h2 class="section-title">Bắt đầu nhanh</h2>
-              <p class="section-sub">Truy cập ngay các khu vực chính của Mintori</p>
-            </div>
-          </div>
-          <div class="quick-grid">
-            <button type="button" class="quick-tile" data-home-nav="explore">
-              <span class="quick-tile-icon">${iconSvg('compass', 19)}</span>
-              <span class="quick-tile-title">Khám phá</span>
-              <span class="quick-tile-sub">Lọc nhân vật theo chủ đề &amp; diễn đàn</span>
-            </button>
-            <button type="button" class="quick-tile" data-home-nav="create">
-              <span class="quick-tile-icon is-mint">${iconSvg('code2', 19)}</span>
-              <span class="quick-tile-title">Tạo HTML Sandbox</span>
-              <span class="quick-tile-sub">Tự thiết kế thẻ nhân vật tương tác</span>
-            </button>
-            <button type="button" class="quick-tile" data-home-nav="messages">
-              <span class="quick-tile-icon">${iconSvg('messageCircle', 19)}</span>
-              <span class="quick-tile-title">Tin nhắn AI</span>
-              <span class="quick-tile-sub">Trò chuyện mượt mà &amp; tặng quà</span>
-            </button>
-            <button type="button" class="quick-tile" data-home-nav="profile">
-              <span class="quick-tile-icon is-gold">${iconSvg('user', 19)}</span>
-              <span class="quick-tile-title">Hồ sơ &amp; VIP</span>
-              <span class="quick-tile-sub">Cửa hàng, nhiệm vụ &amp; ví token</span>
-            </button>
-          </div>
-        </section>
       </div>
     `;
   }

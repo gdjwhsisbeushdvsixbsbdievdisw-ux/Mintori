@@ -499,6 +499,7 @@ export class MintoriApp {
           isAuthenticated: false,
           onUpdateSettings: noopVoid,
           onOpenAuth: noopVoid,
+          onOpenAdmin: noopVoid,
           onLogout: noopVoid,
         });
         break;
@@ -893,7 +894,7 @@ export class MintoriApp {
       retryAfterSeconds?: number;
     }>('/api/auth/otp/send', {
       method: 'POST',
-      body: JSON.stringify({ email, name }),
+      body: JSON.stringify({ email, name, redirectTo: window.location.origin }),
     });
 
     if (!res.ok) {
@@ -2889,6 +2890,7 @@ export class MintoriApp {
         onOpenQuests: () => this.openModal('quests'),
         onOpenCreator: () => this.openModal('creator'),
         onOpenCouple: () => this.openModal('couple'),
+        onOpenAdmin: () => this.openModal('admin'),
         onNavigate: this.handleSelectTab,
       });
     }
@@ -3106,6 +3108,7 @@ export class MintoriApp {
           userEmail: this.authEmail,
           onUpdateSettings: this.handleUpdateSettings,
           onOpenAuth: () => this.openAuth('login'),
+          onOpenAdmin: () => this.openModal('admin'),
           onLogout: this.handleLogout,
         });
         break;

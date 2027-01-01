@@ -399,6 +399,9 @@ export class AuthModalController {
               placeholder="000000"
               required
             />
+            <p style="margin-top:6px;font-size:0.74rem;color:var(--color-text-muted);line-height:1.45;">
+              Nếu email chỉ hiện nút <strong>Sign in</strong> (chưa hiện 6 số), bạn có thể bấm trực tiếp vào link đó để đăng nhập hoặc bật <code>{{ .Token }}</code> trong mẫu <strong>Magic Link</strong> trên Supabase.
+            </p>
           </div>
         `;
       }

@@ -243,18 +243,23 @@ appRouter.get('/bootstrap', optionalAuth, async (req: AuthedRequest, res: Respon
       });
     }
 
-    const forumPosts: ForumPost[] = (postsRes.data || []).map((p) => ({
-      id: String(p.id),
-      title: String(p.title),
-      category: p.category,
-      content: String(p.content),
-      authorId: String(p.author_id || ''),
-      authorName: String(p.author_name),
-      createdAt: formatDateTimeVi(p.created_at),
-      likes: Number(p.likes || 0),
-      likedByMe: likedPostIds.has(String(p.id)),
-      comments: commentsByPost.get(String(p.id)) || [],
-    }));
+    const isMissingTable = (err: { code?: string } | null | undefined) =>
+      Boolean(err && (err.code === 'PGRST205' || err.code === '42P01'));
+
+    const forumPosts: ForumPost[] = isMissingTable(postsRes.error)
+      ? INITIAL_MINTORI_STATE.forumPosts
+      : (postsRes.data || []).map((p) => ({
+          id: String(p.id),
+          title: String(p.title),
+          category: p.category,
+          content: String(p.content),
+          authorId: String(p.author_id || ''),
+          authorName: String(p.author_name),
+          createdAt: formatDateTimeVi(p.created_at),
+          likes: Number(p.likes || 0),
+          likedByMe: likedPostIds.has(String(p.id)),
+          comments: commentsByPost.get(String(p.id)) || [],
+        }));
 
     const todayKey = getTodayDateKeyVi();
     const normalizedProfile = req.auth?.profile
@@ -275,30 +280,37 @@ appRouter.get('/bootstrap', optionalAuth, async (req: AuthedRequest, res: Respon
       supabaseConfigured: true,
       authenticated: Boolean(req.auth),
       profile: normalizedProfile,
-      characters: (charsRes.data || []).map((c) => mapCharacterRow(c as Record<string, unknown>)),
-      topUpPackages: (packsRes.data || []).map((p) => ({
-        id: p.id,
-        label: p.label,
-        diamonds: p.diamonds,
-        bonusDiamonds: p.bonus_diamonds,
-        priceVnd: p.price_vnd,
-      })),
-      shopItems: (shopRes.data || []).map((s) => ({
-        id: s.id,
-        name: s.name,
-        category: s.category,
-        currency: s.currency,
-        price: s.price,
-        description: s.description,
-        previewKey: s.preview_key,
-        vipOnly: s.vip_only,
-      })),
+      characters: isMissingTable(charsRes.error)
+        ? INITIAL_MINTORI_STATE.characters
+        : (charsRes.data || []).map((c) => mapCharacterRow(c as Record<string, unknown>)),
+      topUpPackages: isMissingTable(packsRes.error)
+        ? APP_CONFIG.topUpPackages
+        : (packsRes.data || []).map((p) => ({
+            id: p.id,
+            label: p.label,
+            diamonds: p.diamonds,
+            bonusDiamonds: p.bonus_diamonds,
+            priceVnd: p.price_vnd,
+          })),
+      shopItems: isMissingTable(shopRes.error)
+        ? INITIAL_MINTORI_STATE.shopItems
+        : (shopRes.data || []).map((s) => ({
+            id: s.id,
+            name: s.name,
+            category: s.category,
+            currency: s.currency,
+            price: s.price,
+            description: s.description,
+            previewKey: s.preview_key,
+            vipOnly: s.vip_only,
+          })),
       forumPosts,
       favoriteCharacterIds,
       likedCharacterIds,
       conversations,
       transactions,
-      notifications,
+      notifications:
+        notifications.length > 0 ? notifications : INITIAL_MINTORI_STATE.notifications,
       creator,
       couple,
     });

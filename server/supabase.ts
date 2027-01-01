@@ -13,11 +13,10 @@ function isValidHttpUrl(value: string): boolean {
 }
 
 export function getSupabaseEnv() {
-  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const url = (process.env.SUPABASE_URL || '').trim();
   const anonKey = (
     process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.SUPABASE_ANON_KEY ||
-    process.env.VITE_SUPABASE_ANON_KEY ||
     ''
   ).trim();
   const serviceRoleKey = (

@@ -48,10 +48,33 @@ export type AuthedRequest = Request & {
   auth?: AuthContext;
 };
 
+function getOwnerEmailAllowlist(): Set<string> {
+  const allowlist = new Set<string>();
+  const extra = `${process.env.OWNER_EMAIL || ''},${process.env.ADMIN_EMAILS || ''}`;
+  for (const raw of extra.split(',')) {
+    const normalized = raw.trim().toLowerCase();
+    if (normalized) allowlist.add(normalized);
+  }
+  return allowlist;
+}
+
+export function isVerifiedOwnerEmail(
+  email: string,
+  emailConfirmed = false,
+  appMetadataRole?: unknown
+): boolean {
+  if (!emailConfirmed) return false;
+  if (appMetadataRole === 'Owner') return true;
+  const normalized = email.trim().toLowerCase();
+  return Boolean(normalized && getOwnerEmailAllowlist().has(normalized));
+}
+
 export async function ensureUserProfile(
   userId: string,
   email: string,
-  displayName?: string
+  displayName?: string,
+  isEmailConfirmed = false,
+  appMetadataRole?: unknown
 ): Promise<DbProfileRow> {
   const fallbackName =
     displayName?.trim() || email.split('@')[0] || 'Thành viên Mintori';
@@ -59,6 +82,13 @@ export async function ensureUserProfile(
     .toLowerCase()
     .replace(/[^a-z0-9._]/g, '');
   const handle = `@${cleanHandleBase || 'user'}.${userId.replace(/-/g, '').slice(0, 4)}`;
+  const initialRole: UserRole = isVerifiedOwnerEmail(
+    email,
+    isEmailConfirmed,
+    appMetadataRole
+  )
+    ? 'Owner'
+    : 'User';
 
   const makeDefaultProfile = (): DbProfileRow => ({
     id: userId,
@@ -66,7 +96,7 @@ export async function ensureUserProfile(
     handle,
     bio: 'Người bạn đồng hành tại Mintori',
     avatar_url: null,
-    role: 'User',
+    role: initialRole,
     diamonds: 20,
     gold: 500,
     vip_expires_at: null,
@@ -106,7 +136,12 @@ export async function ensureUserProfile(
   }
 
   if (existing) {
-    return existing as DbProfileRow;
+    const row = existing as DbProfileRow;
+    if (initialRole === 'Owner' && row.role !== 'Owner') {
+      await admin.from('profiles').update({ role: 'Owner' }).eq('id', userId);
+      return { ...row, role: 'Owner' };
+    }
+    return row;
   }
 
   const { data: created, error } = await admin
@@ -115,7 +150,7 @@ export async function ensureUserProfile(
       id: userId,
       name: fallbackName,
       handle,
-      role: 'User',
+      role: initialRole,
       diamonds: 20,
       gold: 500,
     })
@@ -207,7 +242,9 @@ export async function optionalAuth(
       data.user.email || '',
       typeof data.user.user_metadata?.name === 'string'
         ? data.user.user_metadata.name
-        : undefined
+        : undefined,
+      Boolean(data.user.email_confirmed_at),
+      data.user.app_metadata?.role
     );
 
     req.auth = {

@@ -78,7 +78,7 @@ export class TopBarComponent {
 
           ${
             props.hasAdminPermission
-              ? `<button type="button" class="icon-btn" data-tb-action="admin" aria-label="Quản trị (${escapeAttr(props.userRole)})" title="Quản trị (${escapeAttr(props.userRole)})">
+              ? `<button type="button" class="icon-btn" data-tb-action="admin" aria-label="Quản lý admin (${escapeAttr(props.userRole)})" title="Quản lý admin (${escapeAttr(props.userRole)})">
                   ${iconSvg('shield', 18)}
                 </button>`
               : ''

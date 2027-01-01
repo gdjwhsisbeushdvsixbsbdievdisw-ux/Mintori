@@ -1,6 +1,8 @@
 import { Router, type Response } from 'express';
 import type { UserRole } from '../../src/types/mintori.ts';
+import { INITIAL_MINTORI_STATE } from '../../src/data/mockSeed.ts';
 import {
+  isVerifiedOwnerEmail,
   requireAuth,
   requireRole,
   type AuthedRequest,
@@ -35,7 +37,7 @@ adminRouter.get('/overview', requireRole(MOD_PLUS), async (req: AuthedRequest, r
     const role = req.auth!.profile.role;
     const isAdminPlus = ADMIN_PLUS.includes(role);
 
-    const [{ data: reports }, chatReportsRes] = await Promise.all([
+    const [{ data: reports, error: reportsErr }, chatReportsRes] = await Promise.all([
       admin
         .from('forum_reports')
         .select('*')
@@ -46,6 +48,9 @@ adminRouter.get('/overview', requireRole(MOD_PLUS), async (req: AuthedRequest, r
         .order('created_at', { ascending: false })
         .limit(50),
     ]);
+
+    const isMissingTable = (err: { code?: string } | null | undefined) =>
+      Boolean(err && (err.code === 'PGRST205' || err.code === '42P01'));
 
     let managedUsers: Array<Record<string, unknown>> = [];
     let transactions: Array<Record<string, unknown>> = [];
@@ -66,53 +71,92 @@ adminRouter.get('/overview', requireRole(MOD_PLUS), async (req: AuthedRequest, r
         admin.from('creator_applications').select('*'),
       ]);
 
-      managedUsers = (usersRes.data || []).map((u) => ({
-        id: u.id,
-        name: u.name,
-        handle: u.handle,
-        role: u.role,
-        diamonds: u.diamonds,
-        gold: u.gold,
-        createdAt: formatDateTimeVi(u.created_at),
-      }));
+      if (isMissingTable(usersRes.error)) {
+        const { data: authUsersData } = await admin.auth.admin.listUsers({
+          page: 1,
+          perPage: 50,
+        });
+        managedUsers = (authUsersData?.users || []).map((u) => {
+          const email = u.email || '';
+          const metaName =
+            typeof u.user_metadata?.name === 'string' && u.user_metadata.name.trim()
+              ? u.user_metadata.name.trim()
+              : email.split('@')[0] || 'Thành viên Mintori';
+          const handleBase = (email.split('@')[0] || 'user')
+            .toLowerCase()
+            .replace(/[^a-z0-9._]/g, '');
+          const derivedRole: UserRole = isVerifiedOwnerEmail(
+            email,
+            Boolean(u.email_confirmed_at),
+            u.app_metadata?.role
+          )
+            ? 'Owner'
+            : 'User';
+          return {
+            id: u.id,
+            name: metaName,
+            handle: `@${handleBase || 'user'}.${u.id.replace(/-/g, '').slice(0, 4)}`,
+            role: derivedRole,
+            diamonds: 20,
+            gold: 500,
+            createdAt: formatDateTimeVi(u.created_at),
+          };
+        });
+      } else {
+        managedUsers = (usersRes.data || []).map((u) => ({
+          id: u.id,
+          name: u.name,
+          handle: u.handle,
+          role: u.role,
+          diamonds: u.diamonds,
+          gold: u.gold,
+          createdAt: formatDateTimeVi(u.created_at),
+        }));
+      }
 
-      transactions = (txRes.data || []).map((tx) => ({
-        id: tx.id,
-        code: tx.code,
-        createdAt: formatDateTimeVi(tx.created_at),
-        type: tx.type,
-        description: tx.description,
-        amountDelta: tx.amount_delta,
-        currency: tx.currency,
-        status: tx.status,
-        balanceAfter: tx.balance_after,
-        method: tx.method ?? undefined,
-      }));
+      transactions = isMissingTable(txRes.error)
+        ? []
+        : (txRes.data || []).map((tx) => ({
+            id: tx.id,
+            code: tx.code,
+            createdAt: formatDateTimeVi(tx.created_at),
+            type: tx.type,
+            description: tx.description,
+            amountDelta: tx.amount_delta,
+            currency: tx.currency,
+            status: tx.status,
+            balanceAfter: tx.balance_after,
+            method: tx.method ?? undefined,
+          }));
 
-      creatorApplications = crRes.data || [];
+      creatorApplications = isMissingTable(crRes.error) ? [] : crRes.data || [];
     }
 
     res.json({
-      forumReports: (reports || []).map((r) => ({
-        id: r.id,
-        postId: r.post_id,
-        postTitle: r.post_title,
-        reporterName: r.reporter_name,
-        reason: r.reason,
-        createdAt: formatDateTimeVi(r.created_at),
-        resolved: r.resolved,
-      })),
-      chatReports: (chatReportsRes.data || []).map((r) => ({
-        id: r.id,
-        characterId: r.character_id,
-        characterName: r.character_name,
-        messageId: r.message_id ?? undefined,
-        messageExcerpt: r.message_excerpt,
-        reporterName: r.reporter_name,
-        reason: r.reason,
-        createdAt: formatDateTimeVi(r.created_at),
-        resolved: r.resolved,
-      })),
+      forumReports: isMissingTable(reportsErr)
+        ? INITIAL_MINTORI_STATE.forumReports
+        : (reports || []).map((r) => ({
+            id: r.id,
+            postId: r.post_id,
+            postTitle: r.post_title,
+            reporterName: r.reporter_name,
+            reason: r.reason,
+            createdAt: formatDateTimeVi(r.created_at),
+            resolved: r.resolved,
+          })),
+      chatReports: isMissingTable(chatReportsRes.error)
+        ? []
+        : (chatReportsRes.data || []).map((r) => ({
+            id: r.id,
+            characterId: r.character_id,
+            characterName: r.character_name,
+            messageId: r.message_id ?? undefined,
+            messageExcerpt: r.message_excerpt,
+            reporterName: r.reporter_name,
+            reason: r.reason,
+            createdAt: formatDateTimeVi(r.created_at),
+            resolved: r.resolved,
+          })),
       managedUsers,
       transactions,
       creatorApplications,

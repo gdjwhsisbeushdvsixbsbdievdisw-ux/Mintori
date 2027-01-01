@@ -99,8 +99,6 @@ authRouter.get('/public-config', (_req, res: Response) => {
   const env = getSupabaseEnv();
   res.json({
     supabaseConfigured: env.configured,
-    supabaseUrl: env.configured ? env.url : '',
-    supabaseAnonKey: env.configured ? env.anonKey : '',
   });
 });
 
@@ -152,7 +150,13 @@ authRouter.post('/register', async (req, res: Response) => {
       return;
     }
 
-    const profile = await ensureUserProfile(data.user.id, email, name);
+    const profile = await ensureUserProfile(
+      data.user.id,
+      email,
+      name,
+      Boolean(data.user.email_confirmed_at),
+      data.user.app_metadata?.role
+    );
 
     if (!data.session) {
       res.json({
@@ -207,7 +211,9 @@ authRouter.post('/login', async (req, res: Response) => {
       data.user.email || email,
       typeof data.user.user_metadata?.name === 'string'
         ? data.user.user_metadata.name
-        : undefined
+        : undefined,
+      Boolean(data.user.email_confirmed_at),
+      data.user.app_metadata?.role
     );
 
     res.json({
@@ -265,11 +271,24 @@ authRouter.post('/otp/send', async (req, res: Response) => {
       return;
     }
 
+    let emailRedirectTo: string | undefined = process.env.APP_URL || undefined;
+    if (typeof req.body?.redirectTo === 'string') {
+      try {
+        const parsed = new URL(req.body.redirectTo);
+        if (isAllowedRequestOrigin(parsed.origin, req)) {
+          emailRedirectTo = parsed.origin;
+        }
+      } catch {
+        // Ignore invalid redirectTo
+      }
+    }
+
     const { anon } = getSupabaseClients();
     const { error } = await anon.auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: true,
+        emailRedirectTo,
         data: name ? { name } : undefined,
       },
     });
@@ -351,7 +370,9 @@ authRouter.post('/otp/verify', async (req, res: Response) => {
       name ||
         (typeof data.user.user_metadata?.name === 'string'
           ? data.user.user_metadata.name
-          : undefined)
+          : undefined),
+      true,
+      data.user.app_metadata?.role
     );
 
     res.json({

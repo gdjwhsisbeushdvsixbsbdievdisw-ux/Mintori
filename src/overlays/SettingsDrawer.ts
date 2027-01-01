@@ -1,5 +1,6 @@
 import { escapeHtml } from '../app/dom';
 import { iconSvg } from '../app/icons';
+import { hasAdminAccess } from '../services/dataRepository';
 import { renderModalShellHtml } from './ModalShell';
 import type { AppSettings, MascotPose, ParticleDensity, SeasonSetting, UserRole } from '../types/mintori';
 
@@ -12,6 +13,7 @@ export interface SettingsDrawerProps {
   userEmail?: string;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onOpenAuth: () => void;
+  onOpenAdmin: () => void;
   onLogout: () => void;
 }
 
@@ -44,7 +46,14 @@ export class SettingsDrawerController {
           </p>
           ${
             props.isAuthenticated
-              ? `<button type="button" class="btn btn-danger-outline btn-sm" data-set-action="logout">${iconSvg('logOut', 14)} Đăng xuất</button>`
+              ? `<div class="row-wrap">
+                  ${
+                    hasAdminAccess(props.currentRole)
+                      ? `<button type="button" class="btn btn-primary btn-sm" data-set-action="admin">${iconSvg('shield', 14)} Quản lý admin</button>`
+                      : ''
+                  }
+                  <button type="button" class="btn btn-danger-outline btn-sm" data-set-action="logout">${iconSvg('logOut', 14)} Đăng xuất</button>
+                </div>`
               : `<button type="button" class="btn btn-primary btn-sm" data-set-action="auth">${iconSvg('logIn', 14)} Đăng nhập / Đăng ký</button>`
           }
         </div>
@@ -127,6 +136,9 @@ export class SettingsDrawerController {
       if (actionBtn?.dataset.setAction === 'auth') {
         this.props.onClose();
         this.props.onOpenAuth();
+      } else if (actionBtn?.dataset.setAction === 'admin') {
+        this.props.onClose();
+        this.props.onOpenAdmin();
       } else if (actionBtn?.dataset.setAction === 'logout') {
         this.props.onLogout();
       }

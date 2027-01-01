@@ -1,7 +1,7 @@
 import { escapeAttr, escapeHtml, getInitials } from '../app/dom';
 import { iconSvg } from '../app/icons';
 import { renderCharacterCardHtml } from '../components/CharacterCard';
-import { formatVipExpiry, isVipActive } from '../services/dataRepository';
+import { formatVipExpiry, hasAdminAccess, isVipActive } from '../services/dataRepository';
 import type { CharacterItem, NavTab, UserProfile } from '../types/mintori';
 
 export interface ProfilePageProps {
@@ -26,6 +26,7 @@ export interface ProfilePageProps {
   onOpenQuests: () => void;
   onOpenCreator: () => void;
   onOpenCouple: () => void;
+  onOpenAdmin: () => void;
   onNavigate: (tab: NavTab) => void;
 }
 
@@ -153,6 +154,15 @@ export class ProfilePage {
             <strong style="font-size:0.88rem;">Couple</strong>
             <span style="font-size:0.74rem;color:var(--color-text-muted);">Kết nối &amp; điểm thân mật</span>
           </button>
+          ${
+            props.isAuthenticated && hasAdminAccess(props.user.role)
+              ? `<button type="button" class="quick-tile" data-prof-open="admin">
+                  <span class="quick-tile-icon" style="background:var(--color-primary-soft);color:var(--color-primary);">${iconSvg('shield', 18)}</span>
+                  <strong style="font-size:0.88rem;">Quản lý admin</strong>
+                  <span style="font-size:0.74rem;color:var(--color-text-muted);">Kiểm duyệt nội dung, thành viên &amp; token</span>
+                </button>`
+              : ''
+          }
         </section>
 
         <section class="stack-3">
@@ -221,6 +231,7 @@ export class ProfilePage {
           case 'quests': this.props.onOpenQuests(); break;
           case 'creator': this.props.onOpenCreator(); break;
           case 'couple': this.props.onOpenCouple(); break;
+          case 'admin': this.props.onOpenAdmin(); break;
         }
         return;
       }
