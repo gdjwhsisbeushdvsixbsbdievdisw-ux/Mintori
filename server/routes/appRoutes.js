@@ -925,6 +925,10 @@ appRouter.post("/wallet/topup", requireAuth, async (req, res) => {
       res.json({ ok: true, isRedirect: true, paymentUrl: vnp.paymentUrl, txCode: vnp.txCode });
       return;
     }
+    if (process.env.ALLOW_FAKE_TOPUP !== "true") {
+      res.status(403).json({ error: "Phương thức nạp này chưa được mở." });
+      return;
+    }
     const result = await economyService.simulateTopUp({
       userId,
       packageId,
@@ -1137,10 +1141,20 @@ appRouter.post("/creator/claim", requireAuth, async (req, res) => {
       res.status(400).json({ error: "Hiện chưa có thu nhập khả dụng để rút." });
       return;
     }
-    const nextDiamonds = req.auth.profile.diamonds + available;
+    const prevClaimed = cr.claimed_earnings_diamonds;
+    // Chỉ ghi khi số đã rút chưa bị request khác thay đổi (chống rút lặp).
+    const lock = admin.from("creator_applications").update({ claimed_earnings_diamonds: (prevClaimed || 0) + available }).eq("user_id", userId);
+    const { data: locked, error: lockErr } = await (prevClaimed == null ? lock.is("claimed_earnings_diamonds", null) : lock.eq("claimed_earnings_diamonds", prevClaimed)).select("user_id");
+    if (lockErr) throw lockErr;
+    if (!locked?.length) {
+      res.status(409).json({ error: "Yêu cầu rút đang được xử lý, vui lòng thử lại." });
+      return;
+    }
+    const { data: prof, error: profErr } = await admin.from("profiles").select("diamonds").eq("id", userId).single();
+    if (profErr) throw profErr;
+    const nextDiamonds = (prof.diamonds || 0) + available;
     await Promise.all([
       admin.from("profiles").update({ diamonds: nextDiamonds }).eq("id", userId),
-      admin.from("creator_applications").update({ claimed_earnings_diamonds: cr.claimed_earnings_diamonds + available }).eq("user_id", userId),
       admin.from("transactions").insert({
         user_id: userId,
         code: generateTxCode(),

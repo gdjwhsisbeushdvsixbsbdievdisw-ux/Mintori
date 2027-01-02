@@ -1,12 +1,12 @@
 import assert from 'assert';
-import { economyService, EconomyError } from '../server/economyService.ts';
+import { economyService, EconomyError } from '../server/economyService.js';
 import {
   createVNPayPaymentUrl,
   createVNPayHmacSha512,
   sortVNPayObject,
   buildVNPayQueryString,
   DEFAULT_VNPAY_CONFIG,
-} from '../server/vnpayService.ts';
+} from '../server/vnpayService.js';
 import { APP_CONFIG } from '../src/config/appConfig.ts';
 
 async function runTests() {

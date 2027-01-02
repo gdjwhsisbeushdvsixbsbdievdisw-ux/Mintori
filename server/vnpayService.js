@@ -1,7 +1,7 @@
 import crypto from "crypto";
 const DEFAULT_VNPAY_CONFIG = {
-  tmnCode: process.env.VNP_TMN_CODE || "CGXZLS0Z",
-  hashSecret: process.env.VNP_HASH_SECRET || "XNBCJFAKAZQSGTARRLGCHVZWCIOIGSHN",
+  tmnCode: process.env.VNP_TMN_CODE || "",
+  hashSecret: process.env.VNP_HASH_SECRET || "",
   url: process.env.VNP_URL || "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
   returnUrl: process.env.VNP_RETURN_URL || ""
 };
@@ -43,6 +43,9 @@ function formatVNPayDate(d = /* @__PURE__ */ new Date()) {
 }
 function createVNPayPaymentUrl(params) {
   const cfg = { ...DEFAULT_VNPAY_CONFIG, ...params.config };
+  if (!cfg.tmnCode || !cfg.hashSecret) {
+    throw new Error("VNPay chưa được cấu hình (VNP_TMN_CODE, VNP_HASH_SECRET).");
+  }
   const createDate = formatVNPayDate();
   const returnUrl = params.returnUrl || cfg.returnUrl || "http://localhost:3000/api/payment/vnpay/return";
   const vnpParams = {
@@ -73,7 +76,7 @@ function createVNPayPaymentUrl(params) {
 }
 function verifyVNPayReturn(query, configSecret = DEFAULT_VNPAY_CONFIG.hashSecret) {
   const secureHash = Array.isArray(query.vnp_SecureHash) ? query.vnp_SecureHash[0] : query.vnp_SecureHash;
-  if (!secureHash) {
+  if (!secureHash || !configSecret) {
     return {
       isValid: false,
       isSuccess: false,
