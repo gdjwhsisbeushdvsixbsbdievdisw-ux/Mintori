@@ -1,21 +1,25 @@
 import { PRESET_AVATARS } from "../data/mockSeed";
 import { escapeAttr, escapeHtml, sanitizeUrl } from "../app/dom";
 import { iconSvg } from "../app/icons";
-import { renderTemplate } from "../app/template";
+import { parseTemplateBundle, renderTemplate } from "../app/template";
 import { safeReadStorage, safeWriteStorage } from "../services/storageService";
-import createTemplate from "../templates/create-character-page.html?raw";
-import starterHtmlTemplate from "../templates/starter-character.html?raw";
-import weatherMusicPresetTemplate from "../templates/cr-preset-weather-music.html?raw";
-import statusCardPresetTemplate from "../templates/cr-preset-status-card.html?raw";
-import secBasicTemplate from "../templates/cr-sec-basic.html?raw";
-import secPublicTemplate from "../templates/cr-sec-public.html?raw";
-import secPersonalityTemplate from "../templates/cr-sec-personality.html?raw";
-import secDecoratorTemplate from "../templates/cr-sec-decorator.html?raw";
-import secOpeningTemplate from "../templates/cr-sec-opening.html?raw";
-import secAdvancedTemplate from "../templates/cr-sec-advanced.html?raw";
-import previewMenuTemplate from "../templates/cr-preview-menu.html?raw";
-import previewCharacterTemplate from "../templates/cr-preview-character.html?raw";
-import previewChatTemplate from "../templates/cr-preview-chat.html?raw";
+import createBundle from "../templates/create-character.html?raw";
+
+const {
+  "create-character-page": createTemplate,
+  "starter-character": starterHtmlTemplate,
+  "cr-preset-weather-music": weatherMusicPresetTemplate,
+  "cr-preset-status-card": statusCardPresetTemplate,
+  "cr-sec-basic": secBasicTemplate,
+  "cr-sec-public": secPublicTemplate,
+  "cr-sec-personality": secPersonalityTemplate,
+  "cr-sec-decorator": secDecoratorTemplate,
+  "cr-sec-opening": secOpeningTemplate,
+  "cr-sec-advanced": secAdvancedTemplate,
+  "cr-preview-menu": previewMenuTemplate,
+  "cr-preview-character": previewCharacterTemplate,
+  "cr-preview-chat": previewChatTemplate
+} = parseTemplateBundle(createBundle);
 
 const DRAFT_STORAGE_KEY = "mintori_create_draft_v1";
 

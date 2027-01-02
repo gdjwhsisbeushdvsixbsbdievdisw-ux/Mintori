@@ -1,0 +1,498 @@
+<template id="create-character-page">
+<div class="cr-shell" id="cr-page-root">
+  <div class="cr-top-head">
+    <div class="cr-top-row">
+      <div class="min-w-0">
+        <h1 class="page-heading cr-main-title">Tạo nhân vật</h1>
+        <span class="cr-autosave-badge" id="cr-autosave-badge">Tự động lưu: bật</span>
+      </div>
+      <div class="row-wrap">
+        <button type="button" class="btn btn-ghost btn-sm" data-cr-action="reset-draft" title="Làm mới bản nháp">
+          {{refreshIcon}}
+          <span>Làm mới</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="segmented segmented-2 cr-mode-switch" role="tablist" aria-label="Loại nhân vật">
+      <button type="button" role="tab" aria-selected="{{standardSelectedAttr}}" class="seg-btn {{standardActiveClass}}" data-cr-type="standard">
+        {{sparklesIcon}}
+        <span>Nhân vật thường</span>
+      </button>
+      <button type="button" role="tab" aria-selected="{{htmlSelectedAttr}}" class="seg-btn {{htmlActiveClass}}" data-cr-type="html">
+        {{codeIcon}}
+        <span>Nhân vật HTML</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="cr-banner-slot">{{bannersHtml}}</div>
+
+  <form class="cr-accordion-list" id="cr-accordion-form" data-cr-form="1">
+    <div id="cr-sections-slot" class="stack-3">{{sectionsHtml}}</div>
+
+    <div class="cr-bottom-bar" id="cr-bottom-bar">
+      <button
+        type="button"
+        class="cr-bar-icon-btn"
+        data-cr-action="open-preview-menu"
+        title="Chế độ xem trước"
+        aria-label="Mở chế độ xem trước"
+      >{{eyeIcon}}</button>
+      <button type="submit" class="btn-pink-cta cr-submit-btn" id="cr-submit-btn" {{submitDisabledAttr}}>
+        {{submitLabel}}
+      </button>
+      <button
+        type="button"
+        class="cr-bar-icon-btn"
+        data-cr-action="save-draft"
+        title="Lưu bản nháp ngay"
+        aria-label="Lưu bản nháp"
+      >{{bookmarkIcon}}</button>
+    </div>
+  </form>
+
+  <div id="cr-overlay-slot">{{overlayHtml}}</div>
+</div>
+</template>
+
+<template id="starter-character">
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: linear-gradient(135deg, #e0f2fe, #ccfbf1);
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 18px;
+      max-width: 320px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.14);
+    }
+    h3 {
+      margin: 0 0 6px;
+    }
+    #mood {
+      margin: 0;
+      color: #475569;
+      font-size: 14px;
+    }
+    button {
+      margin-top: 12px;
+      border: 0;
+      background: #0284c7;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h3>Thiệp Tương Tác Mintori</h3>
+    <p id="mood">Chạm nút bên dưới để đổi lời chúc hôm nay.</p>
+    <button onclick="nextWish()">Nhận lời chúc mới</button>
+  </div>
+  <script>
+    const wishes = [
+      'Chúc bạn một ngày thật nhẹ nhàng và nhiều cảm hứng!',
+      'Hôm nay bầu trời rất xanh, hãy mỉm cười nhé!',
+      'Một bước nhỏ hôm nay sẽ tạo nên điều tuyệt vời.'
+    ];
+    let idx = 0;
+    function nextWish() {
+      idx = (idx + 1) % wishes.length;
+      document.getElementById('mood').textContent = wishes[idx];
+    }
+  </script>
+</body>
+</html>
+</template>
+
+<template id="cr-preset-weather-music">
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { margin:0; font-family:system-ui,sans-serif; background:linear-gradient(135deg,#0f172a,#1e3a5f); color:#f8fafc; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:16px; box-sizing:border-box; }
+    .box { width:100%; max-width:340px; border-radius:20px; padding:18px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); text-align:center; }
+    .row { display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+    button { border:0; border-radius:999px; padding:8px 14px; background:#f472b6; color:#fff; font-weight:700; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h3 id="title" style="margin:0 0 6px;">🎵 Mưa Đầu Mùa</h3>
+    <p id="desc" style="margin:0;color:#cbd5e1;font-size:13px;">Chạm để đổi bầu không khí hiện tại trong phòng.</p>
+    <div class="row">
+      <button onclick="setMood('🎵 Mưa Đầu Mùa','Tiếng mưa rơi tí tách bên cửa sổ quán cà phê.')">Mưa nhẹ</button>
+      <button onclick="setMood('☀️ Nắng Bạc Hà','Ánh nắng chiều dịu dàng xuyên qua rèm cửa.')">Nắng ấm</button>
+      <button onclick="setMood('🌙 Đêm Đầy Sao','Bầu trời đêm tĩnh lặng và dải ngân hà sáng nhẹ.')">Đêm sao</button>
+    </div>
+  </div>
+  <script>
+    function setMood(t, d) {
+      document.getElementById('title').textContent = t;
+      document.getElementById('desc').textContent = d;
+    }
+  </script>
+</body>
+</html>
+</template>
+
+<template id="cr-preset-status-card">
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { margin:0; font-family:system-ui,sans-serif; background:#fff1f2; color:#1f2937; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:14px; box-sizing:border-box; }
+    .hud { width:100%; max-width:340px; background:#fff; border:1px solid #fecdd3; border-radius:18px; padding:16px; box-shadow:0 8px 24px rgba(236,72,153,0.12); }
+    .stat { display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px dashed #ffe4e6; }
+    .stat:last-child { border-bottom:0; }
+    .badge { display:inline-block; background:#fce7f3; color:#db2777; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; margin-bottom:8px; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <span class="badge">✨ Trạng thái mở đầu</span>
+    <div class="stat"><span>Tâm trạng</span><strong>Hào hứng</strong></div>
+    <div class="stat"><span>Địa điểm</span><strong>Quán trà góc phố</strong></div>
+    <div class="stat"><span>Ghi chú</span><strong>Đang chờ bạn bắt chuyện</strong></div>
+  </div>
+</body>
+</html>
+</template>
+
+<template id="cr-sec-basic">
+<div class="cr-field-block">
+  <div class="cr-field-head">
+    <label class="cr-field-label" for="cr-name">Tên <span class="cr-req-star">*</span></label>
+  </div>
+  <input id="cr-name" class="input-field" maxlength="40" placeholder="Nhập tên nhân vật" value="{{nameAttr}}" />
+  <div class="cr-char-count font-mono-num" id="cr-count-name">{{nameLen}}/40</div>
+</div>
+
+<div class="cr-field-block">
+  <div class="cr-field-head">
+    <span class="cr-field-label">Ảnh đại diện <span class="cr-req-star">*</span></span>
+  </div>
+  <div class="cr-avatar-picker-center">
+    <div class="cr-avatar-circle">
+      {{avatarInnerHtml}}
+      {{uploadBadgeHtml}}
+    </div>
+    <div class="avatar-preset-grid fill-w">
+      {{presetsHtml}}
+    </div>
+    <input id="cr-avatar-url" class="input-field input-compact" placeholder="Hoặc dán URL ảnh đại diện (https://...)" value="{{avatarUrlAttr}}" />
+  </div>
+</div>
+
+<div class="cr-field-block">
+  <span class="cr-field-label">Giới tính <span class="cr-req-star">*</span></span>
+  <div class="cr-gender-grid">
+    {{gendersHtml}}
+  </div>
+</div>
+
+<div class="cr-field-block">
+  <label class="cr-field-label" for="cr-age">Tuổi</label>
+  <input id="cr-age" class="input-field" maxlength="10" placeholder="Vui lòng nhập tuổi của nhân vật" value="{{ageAttr}}" />
+  <div class="cr-char-count font-mono-num" id="cr-count-age">{{ageLen}}/10</div>
+</div>
+
+<div class="cr-field-block">
+  <label class="cr-field-label" for="cr-job">Nghề nghiệp</label>
+  <input id="cr-job" class="input-field" maxlength="60" placeholder="Vui lòng nhập nghề nghiệp của nhân vật" value="{{jobAttr}}" />
+  <div class="cr-char-count font-mono-num" id="cr-count-job">{{jobLen}}/60</div>
+</div>
+
+<div class="cr-field-block">
+  <span class="cr-field-label">Thẻ <span class="cr-req-star">*</span></span>
+  <div class="cr-tags-wrap">
+    {{tagsHtml}}
+    <button type="button" class="cr-add-tag-btn" data-cr-action="toggle-tags">+ Thêm Thẻ</button>
+  </div>
+  {{tagPickerHtml}}
+</div>
+
+<div class="cr-field-block">
+  <label class="cr-field-label" for="cr-slogan">Câu slogan <span class="cr-req-star">*</span></label>
+  <textarea id="cr-slogan" class="textarea-field textarea-xs" maxlength="100" placeholder="Viết một câu ngắn gói gọn bản chất của nhân vật hoặc một khoảnh khắc làm tim rung động.">{{slogan}}</textarea>
+  <div class="cr-char-count font-mono-num" id="cr-count-slogan">{{sloganLen}}/100</div>
+</div>
+
+<div class="cr-field-block">
+  <label class="cr-field-label" for="cr-creator-note">Ghi chú của người tạo</label>
+  <textarea id="cr-creator-note" class="textarea-field textarea-sm" maxlength="500" placeholder="Chia sẻ cảm hứng hoặc các mô hình AI được khuyên dùng và mẹo tương tác với nhân vật này.">{{creatorNote}}</textarea>
+  <div class="cr-char-count font-mono-num" id="cr-count-note">{{creatorNoteLen}}/500</div>
+</div>
+
+<div class="cr-field-block">
+  <span class="cr-field-label">Cài đặt hình nền trò chuyện</span>
+  <div class="cr-gender-grid">
+    {{chatBgsHtml}}
+  </div>
+</div>
+</template>
+
+<template id="cr-sec-public">
+<div class="cr-field-block">
+  <div class="cr-field-head">
+    <button type="button" class="cr-template-link-btn" data-cr-action="fill-public-tpl">
+      <span>Mẫu</span>
+      {{fileTextIcon}}
+    </button>
+  </div>
+  <textarea id="cr-public-info" class="textarea-field" maxlength="3000" placeholder="Viết giới thiệu hấp dẫn để người khác biết nhân vật này là ai.">{{publicInfo}}</textarea>
+  <div class="cr-char-count font-mono-num" id="cr-count-public">{{publicInfoLen}}/3000</div>
+</div>
+</template>
+
+<template id="cr-sec-personality">
+<div class="cr-field-block">
+  <div class="cr-field-head">
+    <button type="button" class="cr-template-link-btn" data-cr-action="fill-personality-tpl">
+      <span>Mẫu</span>
+      {{fileTextIcon}}
+    </button>
+  </div>
+  <textarea id="cr-personality" class="textarea-field" maxlength="15000" placeholder="Mô tả tính cách của nhân vật. Ví dụ: sở thích/ghét, quan hệ với người dùng, bí mật ẩn... Tính cách là linh hồn của nhân vật.">{{personality}}</textarea>
+  <div class="cr-char-count font-mono-num" id="cr-count-personality">{{personalityLen}}/15000</div>
+</div>
+
+<div class="cr-field-block">
+  <label class="cr-field-label" for="cr-expand-select">Mở rộng tính cách nhân vật</label>
+  <select id="cr-expand-select" class="select-field">
+    <option value="off" {{expandOffSelected}}>Tắt</option>
+    <option value="balanced" {{expandBalancedSelected}}>Cân bằng (gợi ý biểu cảm &amp; cử chỉ)</option>
+    <option value="immersive" {{expandImmersiveSelected}}>Nhập vai sâu (ưu tiên giữ thiết lập &amp; suy nghĩ)</option>
+  </select>
+</div>
+</template>
+
+<template id="cr-sec-decorator">
+<div class="cr-decorator-actions">
+  <button type="button" class="cr-tool-outline-btn {{guideActiveClass}}" data-cr-action="toggle-html-guide">
+    {{bookOpenIcon}}
+    <span>Hướng dẫn</span>
+  </button>
+  <button type="button" class="cr-tool-outline-btn {{presetsActiveClass}}" data-cr-action="toggle-html-presets">
+    {{wandIcon}}
+    <span>Mẫu trang trí</span>
+  </button>
+</div>
+
+{{guideHtml}}
+{{presetsHtml}}
+
+<div class="cr-field-block">
+  <textarea id="cr-html" class="textarea-field font-mono-num html-code-input" maxlength="25000" placeholder="Thêm mã HTML để tạo hiệu ứng hiển thị độc đáo cho phần mở đầu của nhân vật. Nội dung này chỉ dùng để hiển thị và không được AI đọc.">{{htmlContent}}</textarea>
+  <div class="cr-char-count font-mono-num" id="cr-count-html">{{htmlContentLen}}/25000</div>
+</div>
+
+<div class="cr-field-block">
+  <span class="field-label-sm no-margin">Xem trước HTML Sandbox</span>
+  <iframe
+    id="cr-html-preview-iframe"
+    class="html-sandbox-frame"
+    sandbox="allow-scripts"
+    srcdoc="{{htmlContentAttr}}"
+    title="Xem trước HTML Sandbox"
+  ></iframe>
+</div>
+</template>
+
+<template id="cr-sec-opening">
+<div class="cr-field-block">
+  <label class="cr-field-label" for="cr-backstory">Tiểu sử / Bối cảnh</label>
+  <textarea id="cr-backstory" class="textarea-field textarea-sm" maxlength="1000" placeholder="Thiết lập bối cảnh hoặc câu chuyện hiện tại để tạo không khí cho cuộc đối thoại. Chỉ rõ thời gian, địa điểm và cảm xúc.">{{backstory}}</textarea>
+  <div class="cr-char-count font-mono-num" id="cr-count-backstory">{{backstoryLen}}/1000</div>
+</div>
+
+<div class="cr-field-block">
+  <label class="cr-field-label" for="cr-greeting">Tin nhắn đầu tiên <span class="cr-req-star">*</span></label>
+  <textarea id="cr-greeting" class="textarea-field textarea-sm" maxlength="2000" placeholder="Nói dòng đầu tiên theo nhân vật, thể hiện giọng nói độc đáo của họ.">{{greeting}}</textarea>
+  <div class="cr-snippet-row">
+    <button type="button" class="cr-snippet-btn" data-cr-snippet="*action*">*action*</button>
+    <button type="button" class="cr-snippet-btn" data-cr-snippet="{{user}}">{{userToken}}</button>
+    <button type="button" class="cr-snippet-btn" data-cr-snippet="{{char}}">{{charToken}}</button>
+  </div>
+  <div class="cr-char-count font-mono-num" id="cr-count-greeting">{{greetingLen}}/2000</div>
+</div>
+
+<div class="cr-field-block">
+  <span class="cr-field-label">Trạng thái</span>
+  <div class="cr-status-card">
+    <div class="row-between">
+      <span class="switch-label">↑ Trước tin nhắn</span>
+      <button type="button" class="chat-toggle-switch {{beforeOnClass}}" data-cr-toggle-flag="statusBeforeOn" aria-pressed="{{beforePressed}}"></button>
+    </div>
+    <textarea id="cr-status-before" class="textarea-field textarea-xs" placeholder="Ngày: YYYY/MM/DD&#10;Suy nghĩ bên trong: ...&#10;Trang phục: ...">{{statusBeforeText}}</textarea>
+  </div>
+
+  <div class="cr-status-card">
+    <div class="row-between">
+      <span class="switch-label">↓ Sau tin nhắn</span>
+      <button type="button" class="chat-toggle-switch {{afterOnClass}}" data-cr-toggle-flag="statusAfterOn" aria-pressed="{{afterPressed}}"></button>
+    </div>
+    <textarea id="cr-status-after" class="textarea-field textarea-xs" placeholder="Ngày: YYYY/MM/DD&#10;Suy nghĩ bên trong: ...&#10;Trang phục: ...">{{statusAfterText}}</textarea>
+  </div>
+</div>
+</template>
+
+<template id="cr-sec-advanced">
+<div class="cr-field-block">
+  <label class="cr-field-label" for="cr-cat">Danh mục nhân vật</label>
+  <select id="cr-cat" class="select-field">
+    {{categoriesHtml}}
+  </select>
+</div>
+
+<div class="cr-field-block">
+  <span class="cr-field-label">Cài đặt quyền riêng tư <span class="cr-req-star">*</span></span>
+  <div class="cr-decorator-actions">
+    <button type="button" class="cr-choice-pill {{publicSelected}}" data-cr-privacy="public">Công khai</button>
+    <button type="button" class="cr-choice-pill {{privateSelected}}" data-cr-privacy="private">Riêng tư</button>
+  </div>
+  <p class="cr-privacy-note">Khi nhân vật được đặt ở chế độ công khai, nhân vật đó sẽ hiển thị và mọi người đều có thể trò chuyện. Nếu bạn đặt riêng tư, chỉ mình bạn có thể nhìn thấy.</p>
+  <div class="switch-row">
+    <span class="switch-label">Chỉ hiển thị qua liên kết chia sẻ</span>
+    <button type="button" class="chat-toggle-switch {{shareLinkOnClass}}" data-cr-toggle-flag="shareLinkOnly" aria-pressed="{{shareLinkPressed}}"></button>
+  </div>
+</div>
+
+<div class="cr-field-block">
+  <span class="cr-field-label">Cài đặt gốc <span class="cr-req-star">*</span></span>
+  <div class="cr-radio-group">
+    {{originRadiosHtml}}
+  </div>
+</div>
+
+<div class="cr-field-block">
+  <span class="cr-field-label">Cài đặt giới hạn độ tuổi <span class="cr-req-star">*</span></span>
+  <div class="cr-decorator-actions">
+    <button type="button" class="cr-choice-pill {{ageAllSelected}}" data-cr-agelimit="all">Mọi lứa tuổi</button>
+    <button type="button" class="cr-choice-pill {{ageAdultSelected}}" data-cr-agelimit="adult">Chỉ dành cho người lớn</button>
+  </div>
+</div>
+
+<div class="cr-field-block">
+  <div class="switch-row">
+    <span class="switch-label">Thông báo cho người theo dõi của tôi</span>
+    <button type="button" class="chat-toggle-switch {{notifyOnClass}}" data-cr-toggle-flag="notifyFollowers" aria-pressed="{{notifyPressed}}"></button>
+  </div>
+  <div class="switch-row">
+    <span class="switch-label">Khu vực bình luận nhân vật</span>
+    <button type="button" class="chat-toggle-switch {{commentsOnClass}}" data-cr-toggle-flag="allowComments" aria-pressed="{{commentsPressed}}"></button>
+  </div>
+  <div class="switch-row">
+    <span class="switch-label">Bảng xếp hạng ủng hộ</span>
+    <button type="button" class="chat-toggle-switch {{leaderboardOnClass}}" data-cr-toggle-flag="showLeaderboard" aria-pressed="{{leaderboardPressed}}"></button>
+  </div>
+  <div class="switch-row">
+    <span class="switch-label">Hình mờ trên ảnh nhân vật</span>
+    <button type="button" class="chat-toggle-switch {{watermarkOnClass}}" data-cr-toggle-flag="watermark" aria-pressed="{{watermarkPressed}}"></button>
+  </div>
+</div>
+</template>
+
+<template id="cr-preview-menu">
+<div class="cr-preview-backdrop" data-cr-action="close-preview">
+  <div class="cr-preview-sheet" data-cr-stop="1">
+    <div class="row-between">
+      <strong class="admin-section-title">Chế độ xem trước</strong>
+      <button type="button" class="icon-btn" data-cr-action="close-preview" aria-label="Đóng">{{closeIcon}}</button>
+    </div>
+    <button type="button" class="cr-sheet-option" data-cr-preview="character">
+      <span>{{fileTextIcon}}</span>
+      <div class="stack-1">
+        <strong>Xem trước nhân vật</strong>
+        <span class="text-sm-muted">Hỗ trợ xem trước avatar, slogan, thẻ và thông tin công khai</span>
+      </div>
+    </button>
+    <button type="button" class="cr-sheet-option" data-cr-preview="chat">
+      <span>{{messageIcon}}</span>
+      <div class="stack-1">
+        <strong>Xem trước chat</strong>
+        <span class="text-sm-muted">Hỗ trợ xem trước thanh thân thiết, khung HTML và câu mở đầu</span>
+      </div>
+    </button>
+  </div>
+</div>
+</template>
+
+<template id="cr-preview-character">
+<div class="cr-preview-backdrop is-center" data-cr-action="close-preview">
+  <div class="cr-preview-screen" data-cr-stop="1">
+    <div class="chat-subview-head">
+      <button type="button" class="chat-icon-btn" data-cr-action="close-preview" aria-label="Đóng">{{backIcon}}</button>
+      <h3 class="chat-subview-title font-display">Xem trước nhân vật</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-cr-preview="chat">⇄ Trò chuyện</button>
+    </div>
+    <div class="cr-preview-hero">
+      {{heroImgHtml}}
+    </div>
+    <div class="chat-subview-body">
+      <h2 class="profile-display-name">{{displayName}}</h2>
+      <p class="profile-meta">@ {{creatorName}} · {{gender}}{{ageSuffix}}</p>
+      {{sloganHtml}}
+      <div class="cr-tags-wrap">
+        {{tagsHtml}}
+      </div>
+      <div class="subtle-box stack-2">
+        <strong class="admin-item-title-sm">Thông tin công khai</strong>
+        <p class="text-body-sm no-margin">{{publicInfoText}}</p>
+      </div>
+    </div>
+  </div>
+</div>
+</template>
+
+<template id="cr-preview-chat">
+<div class="cr-preview-backdrop is-center" data-cr-action="close-preview">
+  <div class="cr-preview-screen" data-cr-stop="1">
+    <div class="chat-subview-head">
+      <button type="button" class="chat-icon-btn" data-cr-action="close-preview" aria-label="Đóng">{{backIcon}}</button>
+      <h3 class="chat-subview-title font-display">Xem trước chat</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-cr-preview="character">⇄ Nhân vật</button>
+    </div>
+    <div class="chat-affinity-bar">
+      <span class="affinity-rank-label"><span>🙂</span><span>Đã biết</span></span>
+      <span class="affinity-track"><span class="affinity-fill" style="width:6%"><span class="affinity-fill-heart">🩷</span></span></span>
+      <span class="affinity-score-text font-mono-num">0/20</span>
+    </div>
+    <div class="chat-messages {{bgClass}}">
+      {{htmlFrameHtml}}
+      {{backstoryHtml}}
+      <div class="msg-row is-character">
+        <span class="chat-avatar-xs">{{avatarHtml}}</span>
+        <div class="msg-bubble character"><div class="msg-rich-card"><p class="msg-para">{{greetingText}}</p></div></div>
+      </div>
+    </div>
+    <div class="chat-composer">
+      <button type="button" class="chat-plus-btn" disabled>{{plusIcon}}</button>
+      <div class="chat-input-pill"><input class="chat-composer-input" placeholder="Xem trước khung nhập..." readonly /></div>
+      <button type="button" class="btn btn-primary chat-send-btn" disabled>{{sendIcon}}</button>
+    </div>
+  </div>
+</div>
+</template>

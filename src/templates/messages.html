@@ -1,0 +1,347 @@
+<template id="messages-page">
+<div class="chat-layout" id="chat-layout-root" data-mobile-pane="{{mobilePane}}">
+  <aside class="chat-sidebar" aria-label="Danh sách trò chuyện">
+    <div class="chat-header chat-sidebar-head">
+      <div class="row-between fill-w">
+        <strong class="font-display chat-sidebar-title">Tin nhắn</strong>
+        <span class="meta-row font-mono-num chat-quota" id="chat-quota-label">{{dailyChatCount}}/{{dailyChatLimit}} lượt</span>
+      </div>
+      <div class="chat-search-wrap">
+        <span class="chat-search-icon" aria-hidden="true">{{searchIcon}}</span>
+        <input
+          id="chat-thread-search"
+          type="search"
+          class="chat-search-input"
+          placeholder="Tìm nhân vật..."
+          value="{{searchAttr}}"
+          autocomplete="off"
+        />
+      </div>
+    </div>
+    <div class="chat-sidebar-list" id="chat-sidebar-list">{{threadsHtml}}</div>
+  </aside>
+
+  <section class="chat-main" id="chat-main-panel">
+    <div id="chat-main-chrome" class="chat-main-chrome {{chromeHiddenClass}}">
+      <div class="chat-header" id="chat-main-header">
+        {{mainHeaderHtml}}
+      </div>
+
+      <button type="button" class="chat-affinity-bar" id="chat-affinity-bar" data-msg-subview="affinity" title="Xem các mức độ thân thiết">
+        {{affinityBarHtml}}
+      </button>
+
+      <div id="chat-html-panel-slot">{{htmlPanelHtml}}</div>
+
+      <div class="chat-messages {{bgClass}} {{fontSizeClass}}" id="chat-messages-scroll" role="log" aria-live="polite">
+        {{messagesHtml}}
+      </div>
+
+      <div id="chat-gift-tray-slot">{{giftTrayHtml}}</div>
+      <div id="chat-starters-slot">{{startersHtml}}</div>
+      <div id="chat-error-slot">{{errorBannerHtml}}</div>
+
+      <form class="chat-composer" data-msg-form="1">
+        <button
+          type="button"
+          class="chat-plus-btn {{toolsBtnActiveClass}}"
+          id="chat-tools-toggle-btn"
+          data-msg-action="toggle-tools"
+          aria-expanded="{{toolsExpandedAttr}}"
+          aria-label="Mở tiện ích trò chuyện"
+          title="Tiện ích trò chuyện"
+        >{{toolsToggleIcon}}</button>
+
+        <div class="chat-input-pill">
+          <textarea
+            id="chat-draft-input"
+            class="chat-composer-input"
+            rows="1"
+            placeholder="Nhắn tin với {{shortNameAttr}}..."
+            aria-label="Nhập tin nhắn"
+            {{disabledAttr}}
+          >{{draftText}}</textarea>
+          <button
+            type="button"
+            class="chat-idea-btn {{startersBtnActiveClass}}"
+            id="chat-starters-toggle-btn"
+            data-msg-action="toggle-starters"
+            aria-pressed="{{startersExpandedAttr}}"
+            title="Gợi ý câu trả lời"
+            aria-label="Gợi ý câu trả lời"
+          >{{ideaIcon}}</button>
+        </div>
+
+        <button type="submit" class="btn btn-primary chat-send-btn" id="chat-send-btn" {{sendDisabledAttr}} aria-label="Gửi tin nhắn">
+          {{sendIcon}}
+        </button>
+      </form>
+
+      <div id="chat-tools-drawer-slot">{{toolsDrawerHtml}}</div>
+    </div>
+
+    <div id="chat-subview-slot" class="chat-subview-slot {{subviewHiddenClass}}">
+      {{subviewHtml}}
+    </div>
+  </section>
+</div>
+</template>
+
+<template id="messages-empty">
+<div class="surface-box stack-3 empty-state-lg">
+  <h2 class="section-title">Chưa có cuộc trò chuyện nào</h2>
+  <p class="section-sub">Hãy khám phá cộng đồng để chọn một nhân vật bắt đầu trò chuyện nhé.</p>
+  <div>
+    <button type="button" class="btn btn-primary" data-msg-action="explore">Đi tới Khám phá</button>
+  </div>
+</div>
+</template>
+
+<template id="msg-header">
+<div class="chat-active-meta">
+  <button type="button" class="chat-icon-btn" data-msg-action="back" title="Danh sách trò chuyện" aria-label="Quay lại danh sách trò chuyện">
+    {{backIcon}}
+  </button>
+  <span class="chat-avatar-sm">{{avatarHtml}}</span>
+  <div class="min-w-0">
+    <div class="chat-active-name">{{shortName}}</div>
+    <div class="chat-active-sub">{{category}}</div>
+  </div>
+</div>
+<div class="chat-header-actions">
+  <button type="button" class="chat-model-pill" data-msg-subview="models" title="Đổi mô hình &amp; phong cách chat">
+    <span>{{modelBadge}}</span>
+  </button>
+  <button
+    type="button"
+    class="chat-icon-btn {{htmlActiveClass}}"
+    data-msg-action="toggle-html"
+    title="{{htmlBtnTitle}}"
+    aria-label="Điện thoại / Hồ sơ"
+  >{{smartphoneIcon}}</button>
+  <button
+    type="button"
+    class="chat-icon-btn"
+    data-msg-subview="settings"
+    title="Cài đặt trò chuyện"
+    aria-label="Cài đặt trò chuyện"
+  >{{moreIcon}}</button>
+</div>
+</template>
+
+<template id="msg-tools-drawer">
+<div class="chat-tools-drawer">
+  <div class="chat-tools-grid">
+    <button type="button" class="chat-tool-tile" data-msg-subview="memory">
+      <span class="chat-tool-icon">{{bookOpenIcon}}</span>
+      <span class="chat-tool-label">Nhật ký</span>
+    </button>
+    <button type="button" class="chat-tool-tile {{htmlActiveClass}}" data-msg-action="toggle-html">
+      <span class="chat-tool-icon">{{smartphoneIcon}}</span>
+      <span class="chat-tool-label">Điện thoại</span>
+    </button>
+    <button type="button" class="chat-tool-tile" data-msg-subview="memory">
+      <span class="chat-tool-icon">{{lightbulbIcon}}</span>
+      <span class="chat-tool-label">Bộ nhớ</span>
+    </button>
+    <button type="button" class="chat-tool-tile" data-msg-subview="history">
+      <span class="chat-tool-icon">{{fileTextIcon}}</span>
+      <span class="chat-tool-label">Tóm tắt</span>
+    </button>
+    <button type="button" class="chat-tool-tile {{thoughtsActiveClass}}" data-msg-action="toggle-thoughts">
+      <span class="chat-tool-icon">{{thoughtCloudIcon}}</span>
+      <span class="chat-tool-label">Suy nghĩ bên trong</span>
+    </button>
+    <button type="button" class="chat-tool-tile {{giftActiveClass}}" data-msg-action="toggle-gift">
+      <span class="chat-tool-icon">{{giftIcon}}</span>
+      <span class="chat-tool-label">Quà tặng</span>
+    </button>
+    <button type="button" class="chat-tool-tile" data-msg-subview="history">
+      <span class="chat-tool-icon">{{historyIcon}}</span>
+      <span class="chat-tool-label">Lịch sử trò chuyện</span>
+    </button>
+    <button type="button" class="chat-tool-tile {{favActiveClass}}" data-msg-action="toggle-fav">
+      <span class="chat-tool-icon">{{starIcon}}</span>
+      <span class="chat-tool-label">{{favLabel}}</span>
+    </button>
+  </div>
+</div>
+</template>
+
+<template id="msg-gift-tray">
+<div class="chat-gift-tray stack-2">
+  <div class="row-between">
+    <span class="field-label-sm no-margin">Chọn quà tặng nhân vật</span>
+    <div class="row-wrap">
+      <button type="button" class="btn btn-ghost btn-sm" data-msg-action="wallet">
+        {{diamondIcon}} {{diamonds}} · {{goldIcon}} {{gold}}
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" data-msg-action="toggle-gift" aria-label="Đóng khay quà">
+        {{closeIcon}}
+      </button>
+    </div>
+  </div>
+  <div class="grid-2">
+    {{giftsHtml}}
+  </div>
+</div>
+</template>
+
+<template id="msg-subview-affinity">
+<div class="chat-subview-head">
+  <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
+    {{backIcon}}
+  </button>
+  <h3 class="chat-subview-title font-display">Mức độ thân thiết</h3>
+  <span class="affinity-score-text font-mono-num">{{score}} điểm</span>
+</div>
+<div class="chat-subview-body">
+  {{tiersHtml}}
+</div>
+</template>
+
+<template id="msg-subview-models">
+<div class="chat-subview-head">
+  <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
+    {{backIcon}}
+  </button>
+  <div class="row-wrap">
+    <button type="button" class="filter-chip {{recActiveClass}}" data-msg-modeltab="recommended">Đề xuất</button>
+    <button type="button" class="filter-chip {{allActiveClass}}" data-msg-modeltab="all">Tất cả</button>
+  </div>
+  <button type="button" class="btn btn-ghost btn-sm" data-msg-action="wallet">
+    {{diamondIcon}} {{diamonds}}
+  </button>
+</div>
+<div class="chat-subview-body">
+  {{groupsHtml}}
+</div>
+<div class="chat-subview-footer">
+  <button type="button" class="btn-pink-cta" data-msg-action="apply-model">Bắt đầu trò chuyện</button>
+</div>
+</template>
+
+<template id="msg-subview-settings">
+<div class="chat-subview-head">
+  <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
+    {{backIcon}}
+  </button>
+  <h3 class="chat-subview-title font-display">Cài đặt Trò chuyện</h3>
+  <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Đóng">
+    {{closeIcon}}
+  </button>
+</div>
+<div class="chat-subview-body">
+  <div class="subtle-box row-between">
+    <div class="row-wrap">
+      <span>{{diamondIcon}} <strong class="font-mono-num">{{diamonds}}</strong></span>
+      <span class="sep-muted">|</span>
+      <span>{{goldIcon}} <strong class="font-mono-num">{{gold}}</strong></span>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" data-msg-action="wallet">Mở ví</button>
+  </div>
+
+  <div class="chat-settings-group">
+    <button type="button" class="chat-settings-row" data-msg-action="view-char">
+      <span>Xem Nhân vật ({{shortName}})</span>
+      <span class="chat-settings-val">{{chevronRightIcon}}</span>
+    </button>
+  </div>
+
+  <div class="chat-settings-group">
+    <div class="chat-settings-row">
+      <span>Tên vai trò của bạn</span>
+      <input
+        id="chat-persona-input"
+        class="input-field input-compact select-auto"
+        value="{{personaAttr}}"
+        placeholder="Tên xưng hô..."
+      />
+    </div>
+    <button type="button" class="chat-settings-row" data-msg-subview="models">
+      <span>Mô hình chat</span>
+      <span class="chat-settings-val">{{modelBadge}} {{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="chat-settings-row" data-msg-action="toggle-thoughts">
+      <span>Suy nghĩ bên trong (💭)</span>
+      <span class="chat-toggle-switch {{thoughtsOnClass}}"></span>
+    </button>
+    <button type="button" class="chat-settings-row" data-msg-action="toggle-intimacy">
+      <span>Chế độ Thân thiết</span>
+      <span class="chat-toggle-switch {{intimacyOnClass}}"></span>
+    </button>
+  </div>
+
+  <div class="chat-settings-group">
+    <button type="button" class="chat-settings-row" data-msg-action="cycle-bg">
+      <span>Cài đặt hình nền trò chuyện</span>
+      <span class="chat-settings-val">{{bgLabel}} {{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="chat-settings-row" data-msg-action="cycle-font">
+      <span>Phông chữ khung chat</span>
+      <span class="chat-settings-val">{{fsLabel}} {{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="chat-settings-row" data-msg-subview="memory">
+      <span>Nhật ký &amp; Bộ nhớ ngữ cảnh</span>
+      <span class="chat-settings-val">{{chevronRightIcon}}</span>
+    </button>
+  </div>
+
+  <div class="chat-settings-group">
+    <button type="button" class="chat-settings-row" data-msg-subview="history">
+      <span>Tìm kiếm &amp; Lịch sử trò chuyện</span>
+      <span class="chat-settings-val">{{threadLen}} tin {{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="chat-settings-row text-danger" data-msg-action="reset-chat">
+      <span>Bắt đầu Trò chuyện Mới</span>
+      <span class="chat-settings-val">{{refreshIcon}}</span>
+    </button>
+  </div>
+</div>
+</template>
+
+<template id="msg-subview-memory">
+<div class="chat-subview-head">
+  <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
+    {{backIcon}}
+  </button>
+  <h3 class="chat-subview-title font-display">Nhật ký &amp; Bộ nhớ ({{shortName}})</h3>
+  <span class="admin-meta-text">Tự động lưu</span>
+</div>
+<div class="chat-subview-body">
+  <div class="subtle-box stack-2">
+    <label class="field-label-sm no-margin" for="chat-memory-input">Bộ nhớ ngữ cảnh gửi kèm AI</label>
+    <p class="admin-meta-text no-margin">Ghi bối cảnh, mối quan hệ hoặc chi tiết bạn muốn {{shortName}} luôn nhớ khi trả lời.</p>
+    <textarea id="chat-memory-input" class="textarea-field textarea-sm" placeholder="VD: Hôm nay là sinh nhật của nhân vật, hai người đang ở quán cà phê...">{{memText}}</textarea>
+  </div>
+  <div class="subtle-box stack-2">
+    <label class="field-label-sm no-margin" for="chat-journal-input">Nhật ký riêng của bạn</label>
+    <textarea id="chat-journal-input" class="textarea-field textarea-sm" placeholder="Ghi lại những khoảnh khắc đáng nhớ trong câu chuyện...">{{journalText}}</textarea>
+  </div>
+</div>
+</template>
+
+<template id="msg-subview-history">
+<div class="chat-subview-head">
+  <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
+    {{backIcon}}
+  </button>
+  <h3 class="chat-subview-title font-display">Lịch sử &amp; Tóm tắt</h3>
+  <button type="button" class="btn btn-outline btn-sm" data-msg-action="reset-chat">Làm mới</button>
+</div>
+<div class="chat-subview-body">
+  <div class="subtle-box row-between flex-wrap-gap-sm">
+    <span class="text-body-sm">Tổng: <strong>{{threadLen}}</strong> dòng ({{totalUser}} bạn · {{totalChar}} {{shortName}})</span>
+  </div>
+  <input
+    id="chat-history-search"
+    type="search"
+    class="input-field input-compact"
+    placeholder="Tìm từ khóa trong cuộc trò chuyện..."
+    value="{{searchAttr}}"
+  />
+  <ul class="divider-list">
+    {{listHtml}}
+  </ul>
+</div>
+</template>

@@ -1,20 +1,24 @@
 import { APP_CONFIG } from "../config/appConfig";
 import { escapeAttr, escapeHtml, formatNumberVi, sanitizeUrl } from "../app/dom";
 import { diamondIconSvg, goldCoinIconSvg, iconSvg } from "../app/icons";
-import { renderTemplate } from "../app/template";
+import { parseTemplateBundle, renderTemplate } from "../app/template";
 import { formatVipExpiry, isVipActive } from "../services/dataRepository";
 import { safeReadStorage, safeWriteStorage } from "../services/storageService";
 import { isModalDismissTarget, mountOrUpdateModalShell } from "./ModalShell";
-import walletTemplate from "../templates/wallet-modal.html?raw";
-import walletBalanceCardTemplate from "../templates/wallet-balance-card.html?raw";
-import walletShopTabTemplate from "../templates/wallet-shop-tab.html?raw";
-import walletRewardsTabTemplate from "../templates/wallet-rewards-tab.html?raw";
-import walletExchangeTabTemplate from "../templates/wallet-exchange-tab.html?raw";
-import walletHistoryViewTemplate from "../templates/wallet-history-view.html?raw";
-import walletRecommendViewTemplate from "../templates/wallet-recommend-view.html?raw";
-import walletShareViewTemplate from "../templates/wallet-share-view.html?raw";
-import walletCheckoutSheetTemplate from "../templates/wallet-checkout-sheet.html?raw";
-import walletPickerSheetTemplate from "../templates/wallet-picker-sheet.html?raw";
+import walletBundle from "../templates/wallet.html?raw";
+
+const {
+  "wallet-modal": walletTemplate,
+  "wallet-balance-card": walletBalanceCardTemplate,
+  "wallet-shop-tab": walletShopTabTemplate,
+  "wallet-rewards-tab": walletRewardsTabTemplate,
+  "wallet-exchange-tab": walletExchangeTabTemplate,
+  "wallet-history-view": walletHistoryViewTemplate,
+  "wallet-recommend-view": walletRecommendViewTemplate,
+  "wallet-share-view": walletShareViewTemplate,
+  "wallet-checkout-sheet": walletCheckoutSheetTemplate,
+  "wallet-picker-sheet": walletPickerSheetTemplate
+} = parseTemplateBundle(walletBundle);
 
 const PREF_CURRENCY_KEY = "mintori_deduct_currency_v1";
 const SHARE_HISTORY_KEY = "mintori_share_submissions_v1";

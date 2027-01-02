@@ -1,19 +1,23 @@
 import { SAMPLE_GIFTS } from "../data/mockSeed";
 import { escapeAttr, escapeHtml, getInitials, sanitizeUrl } from "../app/dom";
 import { diamondIconSvg, goldCoinIconSvg, iconSvg } from "../app/icons";
-import { renderTemplate } from "../app/template";
+import { parseTemplateBundle, renderTemplate } from "../app/template";
 import { ensureInitialConversation } from "../services/dataRepository";
 import { safeReadStorage, safeWriteStorage } from "../services/storageService";
-import messagesTemplate from "../templates/messages-page.html?raw";
-import messagesEmptyTemplate from "../templates/messages-empty.html?raw";
-import msgHeaderTemplate from "../templates/msg-header.html?raw";
-import msgToolsDrawerTemplate from "../templates/msg-tools-drawer.html?raw";
-import msgGiftTrayTemplate from "../templates/msg-gift-tray.html?raw";
-import msgAffinityTemplate from "../templates/msg-subview-affinity.html?raw";
-import msgModelsTemplate from "../templates/msg-subview-models.html?raw";
-import msgSettingsTemplate from "../templates/msg-subview-settings.html?raw";
-import msgMemoryTemplate from "../templates/msg-subview-memory.html?raw";
-import msgHistoryTemplate from "../templates/msg-subview-history.html?raw";
+import messagesBundle from "../templates/messages.html?raw";
+
+const {
+  "messages-page": messagesTemplate,
+  "messages-empty": messagesEmptyTemplate,
+  "msg-header": msgHeaderTemplate,
+  "msg-tools-drawer": msgToolsDrawerTemplate,
+  "msg-gift-tray": msgGiftTrayTemplate,
+  "msg-subview-affinity": msgAffinityTemplate,
+  "msg-subview-models": msgModelsTemplate,
+  "msg-subview-settings": msgSettingsTemplate,
+  "msg-subview-memory": msgMemoryTemplate,
+  "msg-subview-history": msgHistoryTemplate
+} = parseTemplateBundle(messagesBundle);
 
 const CHAT_PREFS_STORAGE_KEY = "mintori_chat_prefs_v1";
 
