@@ -1,0 +1,34 @@
+<div class="subtle-box stack-3 wallet-confirm-card">
+  <p class="font-display wallet-confirm-title">Xác nhận thanh toán thử</p>
+  <div class="stack-2 wallet-confirm-summary">
+    <div class="wallet-confirm-row">
+      <span>Gói nạp:</span>
+      <strong class="text-main-strong">{{packageLabel}}</strong>
+    </div>
+    <div class="wallet-confirm-row">
+      <span>Nhận được:</span>
+      <strong class="font-mono-num text-primary-semibold">{{totalDiamonds}} Kim Cương</strong>
+    </div>
+    <div class="wallet-confirm-row">
+      <span>Phương thức:</span>
+      <strong class="text-main-strong">{{methodName}}</strong>
+    </div>
+    <div class="wallet-confirm-row">
+      <span>Giá trị mẫu:</span>
+      <strong class="font-mono-num text-main-strong">{{priceVnd}} VNĐ (Không trừ tiền thật)</strong>
+    </div>
+  </div>
+
+  <div class="stack-2 wallet-confirm-actions">
+    {{primaryActionHtml}}
+    <div class="grid-2">
+      <button type="button" data-wallet-outcome="failed" class="btn btn-danger-outline">
+        {{xCircleIcon}}
+        <span>Mô phỏng Thất bại</span>
+      </button>
+      <button type="button" data-wallet-outcome="cancelled" class="btn btn-outline">
+        Hủy thanh toán
+      </button>
+    </div>
+  </div>
+</div>

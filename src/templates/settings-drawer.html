@@ -1,0 +1,43 @@
+<div class="stack-4">
+  <div class="subtle-box stack-2">
+    <div class="row-between">
+      <span class="field-label-sm no-margin">Tài khoản</span>
+      <span class="tag-chip">{{currentRole}}</span>
+    </div>
+    <p class="text-sm-muted">{{accountLine}}</p>
+    {{accountActionsHtml}}
+  </div>
+
+  <div class="stack-2">
+    <label class="field-label-sm">Giao diện</label>
+    <div class="segmented segmented-2">
+      <button type="button" class="seg-btn {{lightActiveClass}}" data-set-theme="light">{{sunIcon}} Sáng</button>
+      <button type="button" class="seg-btn {{darkActiveClass}}" data-set-theme="dark">{{moonIcon}} Tối</button>
+    </div>
+  </div>
+
+  <div class="stack-2">
+    <label class="field-label-sm" for="set-season">Hiệu ứng mùa</label>
+    <select id="set-season" class="select-field">{{seasonOptionsHtml}}</select>
+  </div>
+
+  <label class="switch-row cursor-pointer">
+    <span class="switch-label">Bật hiệu ứng rơi theo mùa</span>
+    <input id="set-effects-on" type="checkbox" class="accent-checkbox" {{effectsCheckedAttr}} />
+  </label>
+
+  <div class="stack-2">
+    <label class="field-label-sm" for="set-density">Mật độ hạt hiệu ứng</label>
+    <select id="set-density" class="select-field">{{densityOptionsHtml}}</select>
+  </div>
+
+  <label class="switch-row cursor-pointer">
+    <span class="switch-label">Hiển thị linh vật Mino</span>
+    <input id="set-mascot-on" type="checkbox" class="accent-checkbox" {{mascotCheckedAttr}} />
+  </label>
+
+  <div class="stack-2">
+    <label class="field-label-sm" for="set-mascot-pose">Tư thế linh vật Mino</label>
+    <select id="set-mascot-pose" class="select-field">{{poseOptionsHtml}}</select>
+  </div>
+</div>

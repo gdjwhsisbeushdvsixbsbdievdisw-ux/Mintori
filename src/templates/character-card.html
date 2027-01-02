@@ -1,0 +1,51 @@
+<article class="char-card">
+  <div class="char-card-media" data-char-select="{{idAttr}}">
+    {{mediaHtml}}
+    {{htmlBadgeHtml}}
+  </div>
+
+  <div class="char-card-body">
+    <div class="meta-row">
+      <span>{{category}}</span>
+      <span class="meta-sep" aria-hidden="true">·</span>
+      <span class="truncate-text">{{creatorName}}</span>
+    </div>
+    <h3 class="char-card-title" data-char-select="{{idAttr}}">{{name}}</h3>
+    <p class="char-card-desc">{{description}}</p>
+
+    <div class="char-card-footer">
+      <div class="char-stats">
+        <button
+          type="button"
+          class="stat-btn {{likeClass}}"
+          data-char-like="{{idAttr}}"
+          aria-label="Thích"
+          aria-pressed="{{isLikedAttr}}"
+        >
+          {{heartIcon}}
+          <span class="font-mono-num">{{likes}}</span>
+        </button>
+        <button
+          type="button"
+          class="stat-btn {{favClass}}"
+          data-char-fav="{{idAttr}}"
+          aria-label="Lưu yêu thích"
+          aria-pressed="{{isFavedAttr}}"
+        >
+          {{bookmarkIcon}}
+        </button>
+        <span class="stat-chat-count font-mono-num" title="Lượt trò chuyện">
+          {{chatsCount}} chat
+        </span>
+      </div>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm"
+        data-char-chat="{{idAttr}}"
+      >
+        <span>Chat</span>
+      </button>
+    </div>
+    {{extraFooterHtml}}
+  </div>
+</article>

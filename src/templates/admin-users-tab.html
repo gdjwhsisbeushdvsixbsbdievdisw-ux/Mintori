@@ -1,0 +1,25 @@
+<div class="stack-4">
+  <form class="subtle-box stack-3" data-adm-add-user-form="1">
+    <div class="row-between flex-wrap-gap-sm">
+      <strong class="admin-section-title">Thêm thành viên mới</strong>
+      <span class="admin-meta-text">{{addUserPermNote}}</span>
+    </div>
+    <div class="admin-form-grid">
+      <input id="adm-user-name" class="input-field input-compact" placeholder="Tên hiển thị *" required {{addUserDisabled}} />
+      <input id="adm-user-handle" class="input-field input-compact" placeholder="@handle (tùy chọn khi dùng máy chủ)" {{addUserHandleRequired}} {{addUserDisabled}} />
+      <input id="adm-user-email" type="email" class="input-field input-compact" placeholder="{{emailPlaceholder}}" {{addUserEmailRequired}} {{addUserDisabled}} />
+      <select id="adm-user-role" class="select-field input-compact" {{addUserDisabled}}>
+        {{addUserRoleOptions}}
+      </select>
+    </div>
+    <div class="row-wrap">
+      <button type="submit" class="btn btn-primary btn-sm" {{addUserDisabled}}>Thêm thành viên</button>
+    </div>
+    {{userFeedbackHtml}}
+  </form>
+
+  <section class="stack-2">
+    <div class="admin-subhead">Danh sách thành viên ({{userCount}}) · {{roleChangeNote}}</div>
+    {{usersHtml}}
+  </section>
+</div>

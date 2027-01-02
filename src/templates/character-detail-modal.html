@@ -1,0 +1,57 @@
+<div class="stack-4">
+  <div class="cd-header-row">
+    <div class="cd-avatar-box">{{avatarHtml}}</div>
+    <div class="stack-2 cd-meta-col">
+      <div class="meta-row cd-meta-text">
+        <span class="text-primary-semibold">{{category}}</span>
+        {{typeBadgeHtml}}
+        {{privacyBadgeHtml}}
+      </div>
+      <p class="cd-creator-line">
+        Tác giả: <strong class="text-main-strong">{{creatorName}}</strong>
+      </p>
+      <div class="meta-row font-mono-num cd-meta-text">
+        <span>{{likes}} lượt thích</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span>{{chatsCount}} lượt chat</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span>{{giftsCount}} quà</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack-3 form-divider">
+    <div>
+      <p class="field-label-sm">Giới thiệu</p>
+      <p class="cd-body-text">{{description}}</p>
+    </div>
+    <div>
+      <p class="field-label-sm">Tính cách</p>
+      <p class="cd-body-text">{{personality}}</p>
+    </div>
+    <div class="subtle-box">
+      <p class="field-label-sm">Lời chào mở đầu</p>
+      <p class="cd-greeting-text">"{{greeting}}"</p>
+    </div>
+  </div>
+
+  {{htmlSandboxHtml}}
+  {{tagsHtml}}
+
+  <div class="grid-2-sm cd-footer-actions">
+    <button type="button" class="btn btn-primary" data-cd-action="chat">
+      {{messageIcon}}
+      <span>Bắt đầu trò chuyện</span>
+    </button>
+    <div class="grid-2">
+      <button type="button" class="btn {{likeBtnClass}}" data-cd-action="like">
+        {{heartIcon}}
+        <span>{{likeLabel}}</span>
+      </button>
+      <button type="button" class="btn btn-outline {{favBtnClass}}" data-cd-action="fav">
+        {{bookmarkIcon}}
+        <span>{{favLabel}}</span>
+      </button>
+    </div>
+  </div>
+</div>

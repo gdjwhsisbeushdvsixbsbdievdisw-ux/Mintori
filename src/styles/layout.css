@@ -5,208 +5,189 @@
   position: relative;
 }
 
-/* TopBar */
+/* TopBar — Unified alignment grid, desktop inline nav, calm sticky surface */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 60;
   height: var(--topbar-height);
+  background: var(--color-surface-glass);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.topbar-inner {
+  width: 100%;
+  max-width: 1200px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 16px;
-  background: var(--color-surface-glass);
-  backdrop-filter: blur(20px) saturate(165%);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, var(--shadow-xs);
-  transition: background-color var(--dur-med) var(--ease-out), border-color var(--dur-med) var(--ease-out);
-}
-
-html.dark .topbar {
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, var(--shadow-xs);
 }
 
 @media (min-width: 900px) {
-  .topbar {
+  .topbar-inner {
     padding: 0 28px;
+    gap: 24px;
   }
 }
 
 .brand-btn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   border: 0;
   background: transparent;
-  padding: 4px 6px 4px 2px;
-  border-radius: 12px;
+  padding: 4px 2px;
+  border-radius: 9px;
   flex-shrink: 0;
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.brand-btn:hover {
-  transform: translateY(-1px);
-}
-
-.brand-btn:hover .brand-mark {
-  transform: rotate(-6deg) scale(1.06);
-  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.36);
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #0284c7 0%, #14b8a6 100%);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.28);
-  transition: transform var(--dur-med) var(--ease-spring), box-shadow var(--dur-med) var(--ease-out);
+}
+
+html.dark .brand-mark {
+  color: #082f49;
 }
 
 .brand-name {
   font-family: var(--font-display);
-  font-size: 1.22rem;
+  font-size: 1.14rem;
   font-weight: 700;
   letter-spacing: -0.025em;
   color: var(--color-text);
   white-space: nowrap;
 }
 
-.topbar-search {
-  flex: 1 1 280px;
-  max-width: 440px;
-  position: relative;
+/* Desktop inline text navigation */
+.topbar-nav {
   display: none;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  justify-content: center;
 }
 
 @media (min-width: 768px) {
-  .topbar-search {
-    display: block;
+  .topbar-nav {
+    display: flex;
   }
 }
 
-.topbar-search-icon {
-  position: absolute;
-  left: 13px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--color-text-muted);
-  pointer-events: none;
-  transition: color var(--dur-fast) var(--ease-out);
+.topbar-nav-link {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 8px 13px;
+  border-radius: 9px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 
-.topbar-search:focus-within .topbar-search-icon {
-  color: var(--color-primary);
-}
-
-.topbar-search input {
-  width: 100%;
-  height: 40px;
-  padding: 0 15px 0 40px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-subtle);
+.topbar-nav-link:hover {
   color: var(--color-text);
-  font-size: 0.86rem;
-  outline: none;
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-med) var(--ease-out);
+  background: var(--color-surface-subtle);
 }
 
-.topbar-search input:hover {
-  border-color: var(--color-border-strong);
-}
-
-.topbar-search input:focus {
-  border-color: var(--color-primary);
-  background: var(--color-surface);
-  box-shadow: 0 0 0 3.5px var(--color-primary-soft), var(--shadow-sm);
+.topbar-nav-link.is-active {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .topbar-actions {
+    gap: 6px;
+  }
 }
 
 .wallet-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 40px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
+  gap: 8px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--color-border-strong);
   background: var(--color-surface);
-  font-size: 0.82rem;
-  font-weight: 700;
-  box-shadow: var(--shadow-xs);
-  transition:
-    transform var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out);
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-right: 2px;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 
 .wallet-pill:hover {
-  border-color: var(--color-primary);
   background: var(--color-surface-subtle);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
+  border-color: rgba(15, 23, 42, 0.24);
 }
 
-.wallet-pill:active {
-  transform: scale(0.97);
+html.dark .wallet-pill:hover {
+  border-color: rgba(226, 232, 240, 0.26);
 }
 
 .wallet-pill-item {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .wallet-pill-sep {
   width: 1px;
-  height: 15px;
+  height: 14px;
   background: var(--color-border-strong);
 }
 
 @media (max-width: 520px) {
-  .wallet-pill-gold {
-    display: none;
-  }
+  .wallet-pill-gold,
   .wallet-pill-sep {
     display: none;
   }
   .brand-name {
-    font-size: 1.08rem;
+    font-size: 1.04rem;
+  }
+  .topbar-actions .icon-btn {
+    width: 34px;
+    height: 34px;
   }
 }
 
 .notif-badge {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   border-radius: 999px;
-  background: #ef4444;
+  background: #dc2626;
   color: #fff;
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid var(--color-surface);
-  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
+  border: 1.5px solid var(--color-surface);
 }
 
 /* Main Content */
@@ -215,20 +196,20 @@ html.dark .topbar {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 20px 16px calc(var(--bottomnav-height) + 40px);
+  padding: 20px 16px calc(var(--bottomnav-height) + 28px);
 }
 
-.main-content > * {
-  animation: view-enter var(--dur-slow) var(--ease-out);
+.main-content.is-tab-entering > * {
+  /* Crisp instant swap without opacity-0 flash */
 }
 
-@media (min-width: 900px) {
+@media (min-width: 768px) {
   .main-content {
-    padding: 28px 28px calc(var(--bottomnav-height) + 48px);
+    padding: 28px 28px 40px;
   }
 }
 
-/* Bottom Navigation — sleek full-width on mobile, floating dock on desktop */
+/* Mobile-Only Bottom Navigation Tab Bar */
 .bottom-nav {
   position: fixed;
   left: 0;
@@ -241,39 +222,21 @@ html.dark .topbar {
   align-items: center;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--color-surface-glass);
-  backdrop-filter: blur(20px) saturate(165%);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
   border-top: 1px solid var(--color-border);
-  box-shadow: 0 -4px 20px rgba(2, 42, 74, 0.06);
-}
-
-.bottom-nav-inner {
-  width: 100%;
-  max-width: 680px;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  padding: 5px 8px;
-  gap: 4px;
 }
 
 @media (min-width: 768px) {
   .bottom-nav {
-    left: 50%;
-    right: auto;
-    bottom: 16px;
-    transform: translateX(-50%);
-    width: auto;
-    min-width: 500px;
-    height: 62px;
-    border-radius: 22px;
-    border: 1px solid var(--color-border-strong);
-    box-shadow: var(--shadow-md);
-    padding: 0 6px;
+    display: none;
   }
-  .bottom-nav-inner {
-    padding: 5px 4px;
-    gap: 6px;
-  }
+}
+
+.bottom-nav-inner {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 4px;
+  gap: 2px;
 }
 
 .nav-item {
@@ -284,56 +247,23 @@ html.dark .topbar {
   justify-content: center;
   gap: 3px;
   min-height: 48px;
-  padding: 6px 8px;
+  padding: 4px 2px;
   border: 0;
-  border-radius: 15px;
+  border-radius: 10px;
   background: transparent;
   color: var(--color-text-muted);
-  font-size: 0.7rem;
+  font-size: 0.67rem;
   font-weight: 600;
   white-space: nowrap;
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
-}
-
-.nav-item .icon-svg {
-  transition: transform var(--dur-med) var(--ease-spring);
-}
-
-.nav-item:hover {
-  color: var(--color-text);
-  background: var(--color-surface-subtle);
+  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 
 .nav-item:active {
-  transform: scale(0.94);
+  background: var(--color-surface-subtle);
 }
 
 .nav-item.is-active {
   color: var(--color-primary);
-  background: var(--color-primary-soft);
-}
-
-.nav-item.is-active .icon-svg {
-  transform: translateY(-1px) scale(1.06);
-}
-
-.nav-indicator {
-  position: absolute;
-  bottom: 3px;
-  left: 50%;
-  transform: translateX(-50%) scaleX(0);
-  width: 18px;
-  height: 3px;
-  border-radius: 999px;
-  background: var(--color-primary);
-  transition: transform var(--dur-med) var(--ease-spring);
-}
-
-.nav-item.is-active .nav-indicator {
-  transform: translateX(-50%) scaleX(1);
 }
 
 /* Seasonal Particles Layer */
@@ -343,34 +273,37 @@ html.dark .topbar {
   pointer-events: none;
   z-index: 5;
   overflow: hidden;
+  contain: strict;
 }
 
 .season-particle {
   position: absolute;
   top: -24px;
-  opacity: 0.62;
+  opacity: 0.45;
   animation-name: season-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
-  will-change: transform;
+}
+
+@media (max-width: 767px) {
+  .season-particle:nth-child(n + 5) {
+    display: none;
+  }
 }
 
 @keyframes season-fall {
   0% {
-    transform: translate3d(0, -10vh, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(26px, 50vh, 0) rotate(180deg);
+    transform: translate3d(0, -8vh, 0);
   }
   100% {
-    transform: translate3d(-14px, 110vh, 0) rotate(360deg);
+    transform: translate3d(0, 108vh, 0);
   }
 }
 
 /* Mascot Bird Floating Corner */
 .mascot-widget {
   position: fixed;
-  right: 16px;
+  right: 18px;
   bottom: calc(var(--bottomnav-height) + 18px);
   z-index: 45;
   display: flex;
@@ -378,54 +311,130 @@ html.dark .topbar {
   align-items: flex-end;
   gap: 8px;
   pointer-events: auto;
+  contain: layout style;
 }
 
 .mascot-bubble {
   max-width: 210px;
-  padding: 8px 13px;
-  border-radius: 15px 15px 4px 15px;
+  padding: 9px 13px;
+  border-radius: 12px 12px 4px 12px;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   box-shadow: var(--shadow-md);
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 500;
   color: var(--color-text);
-  animation: view-enter var(--dur-med) var(--ease-spring);
 }
 
 .mascot-btn {
-  width: 58px;
-  height: 58px;
+  width: 52px;
+  height: 52px;
   border-radius: 999px;
-  border: 1.5px solid var(--color-border-strong);
+  border: 1px solid var(--color-border-strong);
   background: var(--color-surface);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 4px;
-  transition: transform var(--dur-med) var(--ease-spring), box-shadow var(--dur-med) var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
 
-.mascot-btn:hover {
-  transform: translateY(-4px) scale(1.07);
-  box-shadow: var(--shadow-lg);
+@media (hover: hover) {
+  .mascot-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
 }
 
 .mascot-btn.pose-flying {
-  animation: mascot-float 2.8s ease-in-out infinite;
+  animation: mascot-float 5.5s ease-in-out infinite;
 }
 
 .mascot-btn.pose-perching {
-  animation: mascot-bob 4.2s ease-in-out infinite;
+  animation: none;
 }
 
 @keyframes mascot-float {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50% { transform: translateY(-10px) rotate(3deg); }
-}
-
-@keyframes mascot-bob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
+}
+
+/* Quiet Editorial Footer */
+.app-footer {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 18px 16px calc(var(--bottomnav-height) + 22px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 768px) {
+  .app-footer {
+    padding: 20px 28px 28px;
+  }
+}
+
+.app-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.app-footer-link {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.app-footer-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  .app-footer {
+    padding-right: 68px;
+  }
+}
+
+.app-shell[data-active-tab="create"] .app-footer {
+  display: none;
+}
+
+.app-shell[data-active-tab="create"] .mascot-widget {
+  bottom: calc(var(--bottomnav-height) + 84px);
+}
+
+@media (min-width: 768px) {
+  .app-shell[data-active-tab="create"] .mascot-widget {
+    bottom: 90px;
+  }
+}
+
+@media (max-width: 520px) {
+  .mascot-widget {
+    right: 12px;
+    bottom: calc(var(--bottomnav-height) + 12px);
+  }
+  .app-shell[data-active-tab="create"] .mascot-widget {
+    bottom: calc(var(--bottomnav-height) + 80px);
+  }
+  .mascot-btn {
+    width: 46px;
+    height: 46px;
+  }
 }

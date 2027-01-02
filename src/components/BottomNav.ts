@@ -1,7 +1,9 @@
-import { iconSvg, type IconName } from '../app/icons';
+import { iconSvg } from '../app/icons';
 import type { NavTab } from '../types/mintori';
 
-const NAV_ITEMS: { id: NavTab; label: string; icon: IconName }[] = [
+type NavIconName = 'home' | 'compass' | 'plusCircle' | 'messageCircle' | 'user';
+
+const NAV_ITEMS: { id: NavTab; label: string; icon: NavIconName }[] = [
   { id: 'home', label: 'Trang chủ', icon: 'home' },
   { id: 'explore', label: 'Khám phá', icon: 'compass' },
   { id: 'create', label: 'Tạo mới', icon: 'plusCircle' },
@@ -11,6 +13,7 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: IconName }[] = [
 
 export class BottomNavComponent {
   private onSelect: ((tab: NavTab) => void) | null = null;
+  private lastTab: NavTab | null = null;
   private bound = false;
 
   render(container: HTMLElement, activeTab: NavTab, onSelect: (tab: NavTab) => void): void {
@@ -24,8 +27,11 @@ export class BottomNavComponent {
       this.bound = true;
     }
 
+    if (this.lastTab === activeTab && container.firstElementChild) return;
+    this.lastTab = activeTab;
+
     container.innerHTML = `
-      <nav class="bottom-nav" aria-label="Điều hướng chính">
+      <nav class="bottom-nav" aria-label="Điều hướng chính trên di động">
         <div class="bottom-nav-inner">
           ${NAV_ITEMS.map(
             (item) => `
@@ -37,7 +43,6 @@ export class BottomNavComponent {
               >
                 ${iconSvg(item.icon, 20)}
                 <span>${item.label}</span>
-                <span class="nav-indicator" aria-hidden="true"></span>
               </button>
             `
           ).join('')}

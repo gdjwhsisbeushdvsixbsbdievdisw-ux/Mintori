@@ -3,11 +3,11 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { optionalAuth } from './server/authMiddleware.ts';
-import { adminRouter } from './server/routes/adminRoutes.ts';
-import { appRouter } from './server/routes/appRoutes.ts';
-import { authRouter } from './server/routes/authRoutes.ts';
-import { oauthApiRouter, oauthCallbackRouter } from './server/routes/oauthRoutes.ts';
+import { optionalAuth } from './server/authMiddleware.js';
+import { adminRouter } from './server/routes/adminRoutes.js';
+import { appRouter } from './server/routes/appRoutes.js';
+import { authRouter } from './server/routes/authRoutes.js';
+import { oauthApiRouter, oauthCallbackRouter } from './server/routes/oauthRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

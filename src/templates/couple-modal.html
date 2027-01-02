@@ -1,0 +1,22 @@
+<div class="stack-4">
+  <div class="subtle-box stack-2 couple-center-card">
+    <div class="couple-heart-icon">{{heartIcon}}</div>
+    <h3 class="font-display couple-title">Đang kết nối cùng {{partnerName}}</h3>
+    <p class="couple-meta">{{partnerHandle}} · Từ ngày {{pairedAt}}</p>
+    <p class="font-mono-num couple-points">{{intimacyPoints}} điểm thân mật</p>
+  </div>
+
+  {{feedbackHtml}}
+
+  <div class="grid-2-sm">
+    <button type="button" class="btn btn-mint" data-cp-action="greet" {{greetDisabledAttr}}>
+      {{greetLabel}}
+    </button>
+    <button type="button" class="btn btn-gold" data-cp-action="flower">
+      {{goldIcon}}
+      <span>Tặng hoa (50 Vàng)</span>
+    </button>
+  </div>
+
+  <button type="button" class="btn btn-danger-outline btn-sm" data-cp-action="breakup">Hủy kết nối Couple</button>
+</div>

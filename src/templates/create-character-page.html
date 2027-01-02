@@ -1,0 +1,55 @@
+<div class="cr-shell" id="cr-page-root">
+  <div class="cr-top-head">
+    <div class="cr-top-row">
+      <div class="min-w-0">
+        <h1 class="page-heading cr-main-title">Tạo nhân vật</h1>
+        <span class="cr-autosave-badge" id="cr-autosave-badge">Tự động lưu: bật</span>
+      </div>
+      <div class="row-wrap">
+        <button type="button" class="btn btn-ghost btn-sm" data-cr-action="reset-draft" title="Làm mới bản nháp">
+          {{refreshIcon}}
+          <span>Làm mới</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="segmented segmented-2 cr-mode-switch" role="tablist" aria-label="Loại nhân vật">
+      <button type="button" role="tab" aria-selected="{{standardSelectedAttr}}" class="seg-btn {{standardActiveClass}}" data-cr-type="standard">
+        {{sparklesIcon}}
+        <span>Nhân vật thường</span>
+      </button>
+      <button type="button" role="tab" aria-selected="{{htmlSelectedAttr}}" class="seg-btn {{htmlActiveClass}}" data-cr-type="html">
+        {{codeIcon}}
+        <span>Nhân vật HTML</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="cr-banner-slot">{{bannersHtml}}</div>
+
+  <form class="cr-accordion-list" id="cr-accordion-form" data-cr-form="1">
+    <div id="cr-sections-slot" class="stack-3">{{sectionsHtml}}</div>
+
+    <div class="cr-bottom-bar" id="cr-bottom-bar">
+      <button
+        type="button"
+        class="cr-bar-icon-btn"
+        data-cr-action="open-preview-menu"
+        title="Chế độ xem trước"
+        aria-label="Mở chế độ xem trước"
+      >{{eyeIcon}}</button>
+      <button type="submit" class="btn-pink-cta cr-submit-btn" id="cr-submit-btn" {{submitDisabledAttr}}>
+        {{submitLabel}}
+      </button>
+      <button
+        type="button"
+        class="cr-bar-icon-btn"
+        data-cr-action="save-draft"
+        title="Lưu bản nháp ngay"
+        aria-label="Lưu bản nháp"
+      >{{bookmarkIcon}}</button>
+    </div>
+  </form>
+
+  <div id="cr-overlay-slot">{{overlayHtml}}</div>
+</div>

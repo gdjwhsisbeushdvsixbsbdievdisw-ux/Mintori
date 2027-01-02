@@ -1,0 +1,33 @@
+<div class="stack-4">
+  <form class="subtle-box stack-3" data-adm-adjust-form="1">
+    <div class="row-between flex-wrap-gap-sm">
+      <strong class="admin-section-title">Điều chỉnh số dư</strong>
+      <span class="admin-meta-text">{{adjustPermNote}}</span>
+    </div>
+    <div class="admin-form-grid">
+      <select id="adm-adj-user" class="select-field input-compact" {{adjustDisabled}}>
+        {{targetUserOptions}}
+      </select>
+      <select id="adm-adj-currency" class="select-field input-compact" {{adjustDisabled}}>
+        <option value="diamonds">Kim Cương</option>
+        <option value="gold">Vàng</option>
+      </select>
+    </div>
+    <div class="admin-form-grid">
+      <input id="adm-adj-delta" type="number" class="input-field input-compact font-mono-num" placeholder="VD: 50 hoặc -20" required {{adjustDisabled}} />
+      <input id="adm-adj-reason" class="input-field input-compact" placeholder="Lý do điều chỉnh bắt buộc..." required {{adjustDisabled}} />
+    </div>
+    <div class="row-wrap">
+      <button type="submit" class="btn btn-primary btn-sm" {{adjustDisabled}}>Thực hiện điều chỉnh</button>
+    </div>
+    {{adjustFeedbackHtml}}
+  </form>
+
+  <section class="stack-2">
+    <div class="row-between flex-wrap-gap-sm">
+      <div class="admin-subhead">Giao dịch gần đây ({{txCount}})</div>
+      <span class="admin-meta-text">Số dư của bạn: {{diamonds}} Kim Cương · {{gold}} Vàng</span>
+    </div>
+    {{transactionsHtml}}
+  </section>
+</div>

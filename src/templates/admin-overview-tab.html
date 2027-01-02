@@ -1,0 +1,53 @@
+<div class="stack-4">
+  <div class="subtle-box row-between flex-wrap-gap-sm">
+    <div>
+      <strong class="admin-section-title">Quyền hiện tại: {{userRole}}</strong>
+      <p class="admin-meta-text">{{roleScopeText}}</p>
+    </div>
+    <span class="admin-mode-label">{{modeLabel}}</span>
+  </div>
+
+  <div class="admin-kpi-grid">
+    <div class="admin-kpi-card">
+      <div class="admin-kpi-label">Nhân vật</div>
+      <div class="admin-kpi-val font-mono-num">{{charTotal}}</div>
+      <div class="admin-kpi-sub">{{charPublic}} công khai · {{charHidden}} ẩn</div>
+    </div>
+    <div class="admin-kpi-card">
+      <div class="admin-kpi-label">Diễn đàn</div>
+      <div class="admin-kpi-val font-mono-num">{{postTotal}}</div>
+      <div class="admin-kpi-sub">Bài viết đang hiển thị</div>
+    </div>
+    <div class="admin-kpi-card {{reportsKpiClass}}">
+      <div class="admin-kpi-label">Báo cáo chờ</div>
+      <div class="admin-kpi-val font-mono-num">{{pendingReports}}</div>
+      <div class="admin-kpi-sub">{{forumPending}} bài viết · {{chatPending}} phản hồi AI</div>
+    </div>
+    <div class="admin-kpi-card">
+      <div class="admin-kpi-label">Thành viên</div>
+      <div class="admin-kpi-val font-mono-num">{{userTotal}}</div>
+      <div class="admin-kpi-sub">Tài khoản trong hệ thống</div>
+    </div>
+    <div class="admin-kpi-card">
+      <div class="admin-kpi-label">Cửa hàng &amp; Nạp</div>
+      <div class="admin-kpi-val font-mono-num">{{catalogTotal}}</div>
+      <div class="admin-kpi-sub">{{packTotal}} gói nạp · {{itemTotal}} vật phẩm</div>
+    </div>
+    <div class="admin-kpi-card">
+      <div class="admin-kpi-label">Số dư của bạn</div>
+      <div class="admin-kpi-val font-mono-num">{{diamonds}} 💎</div>
+      <div class="admin-kpi-sub">{{gold}} Vàng · {{txTotal}} giao dịch</div>
+    </div>
+  </div>
+
+  <div class="stack-2">
+    <div class="admin-subhead">Lối tắt quản trị</div>
+    <div class="row-wrap">
+      <button type="button" class="btn btn-outline btn-sm" data-adm-tab="reports">Xem báo cáo ({{pendingReports}})</button>
+      <button type="button" class="btn btn-outline btn-sm" data-adm-tab="content">Kiểm duyệt nội dung</button>
+      <button type="button" class="btn btn-outline btn-sm" data-adm-tab="users">Quản lý thành viên</button>
+      <button type="button" class="btn btn-outline btn-sm" data-adm-tab="catalog">Gói nạp &amp; Vật phẩm</button>
+      <button type="button" class="btn btn-outline btn-sm" data-adm-tab="tokens">Điều chỉnh Token</button>
+    </div>
+  </div>
+</div>

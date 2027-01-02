@@ -48,7 +48,7 @@ export class SeasonalEffectsController {
     if (this.lastKey === key) return;
     this.lastKey = key;
 
-    const count = opts.density === 'high' ? 18 : opts.density === 'medium' ? 11 : 6;
+    const count = opts.density === 'high' ? 12 : opts.density === 'medium' ? 7 : 4;
     const baseGlyphs =
       opts.effectItemId === 'effect_sparkle'
         ? ['✦', '✧', '★']

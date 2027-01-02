@@ -85,13 +85,31 @@ export interface AppSettings {
   mascotPose: MascotPose;
 }
 
+export type NotificationCategory =
+  | 'system'
+  | 'community'
+  | 'reward'
+  | 'admin'
+  | 'moderation'
+  | 'follow_update'
+  | 'like'
+  | 'comment'
+  | 'save'
+  | 'follower';
+
 export interface NotificationItem {
   id: string;
   title: string;
   message: string;
   createdAt: string;
   read: boolean;
-  category: 'system' | 'community' | 'reward' | 'admin';
+  category: NotificationCategory;
+  badge?: string;
+  actorName?: string;
+  actorAvatarUrl?: string;
+  characterId?: string;
+  characterAvatarUrl?: string;
+  fullContent?: string;
 }
 
 export type TransactionType =

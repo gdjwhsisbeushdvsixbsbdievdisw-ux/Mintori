@@ -1,0 +1,103 @@
+<div class="stack-5">
+  <section class="profile-banner">
+    <div class="profile-identity">
+      <div class="profile-avatar {{frameClass}}">{{initials}}</div>
+      <div class="stack-2 profile-identity-text">
+        <h1 class="font-display profile-display-name">{{userName}}</h1>
+        <div class="meta-row profile-meta">
+          <span>{{userHandle}}</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="text-primary-semibold">{{userRole}}</span>
+          {{vipBadgeHtml}}
+        </div>
+        <p class="profile-bio">{{userBio}}</p>
+      </div>
+    </div>
+    <div class="row-wrap">{{authActionsHtml}}</div>
+  </section>
+
+  <section class="stat-strip" aria-label="Thống kê tài khoản">
+    <div class="stat-card">
+      <span class="stat-card-label">Nhân vật đã tạo</span>
+      <span class="stat-card-value">{{myCharsCount}}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card-label">Yêu thích</span>
+      <span class="stat-card-value">{{favCharsCount}}</span>
+    </div>
+    <button type="button" class="stat-card stat-card-btn" data-prof-open="wallet" title="Mở Ví Mintori">
+      <span class="stat-card-label">Kim Cương</span>
+      <span class="stat-card-value">{{diamondIcon}} {{diamonds}}</span>
+    </button>
+    <button type="button" class="stat-card stat-card-btn" data-prof-open="wallet" title="Mở Ví Mintori">
+      <span class="stat-card-label">Vàng</span>
+      <span class="stat-card-value">{{goldIcon}} {{gold}}</span>
+    </button>
+  </section>
+
+  {{editFormHtml}}
+
+  <section class="menu-group" aria-label="Tiện ích tài khoản">
+    <button type="button" class="menu-row" data-prof-open="wallet">
+      <span class="menu-row-icon">{{walletIcon}}</span>
+      <span class="menu-row-text">
+        <strong class="menu-row-title">Ví Mintori &amp; Phần thưởng</strong>
+        <span class="menu-row-sub">Số dư, nạp Kim Cương, gói VIP, đổi Vàng &amp; lịch sử</span>
+      </span>
+      <span class="menu-row-arrow">{{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="menu-row" data-prof-open="shop">
+      <span class="menu-row-icon is-mint">{{shopIcon}}</span>
+      <span class="menu-row-text">
+        <strong class="menu-row-title">Cửa hàng trang trí</strong>
+        <span class="menu-row-sub">Khung ảnh, nền chat &amp; trang phục Mino</span>
+      </span>
+      <span class="menu-row-arrow">{{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="menu-row" data-prof-open="vip">
+      <span class="menu-row-icon is-gold">{{crownIcon}}</span>
+      <span class="menu-row-text">
+        <strong class="menu-row-title">Câu lạc bộ Mintori VIP</strong>
+        <span class="menu-row-sub">Quyền lợi độc quyền, tặng Vàng &amp; mở giới hạn chat</span>
+      </span>
+      <span class="menu-row-arrow">{{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="menu-row" data-prof-open="quests">
+      <span class="menu-row-icon">{{trophyIcon}}</span>
+      <span class="menu-row-text">
+        <strong class="menu-row-title">Nhiệm vụ hằng ngày</strong>
+        <span class="menu-row-sub">Điểm danh &amp; hoàn thành mốc nhận Vàng</span>
+      </span>
+      <span class="menu-row-arrow">{{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="menu-row" data-prof-open="creator">
+      <span class="menu-row-icon is-mint">{{paletteIcon}}</span>
+      <span class="menu-row-text">
+        <strong class="menu-row-title">Nhà Sáng Tạo</strong>
+        <span class="menu-row-sub">Đăng ký đối tác &amp; theo dõi thu nhập</span>
+      </span>
+      <span class="menu-row-arrow">{{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="menu-row" data-prof-open="couple">
+      <span class="menu-row-icon is-rose">{{heartIcon}}</span>
+      <span class="menu-row-text">
+        <strong class="menu-row-title">Couple</strong>
+        <span class="menu-row-sub">Kết nối bạn đồng hành &amp; điểm thân mật</span>
+      </span>
+      <span class="menu-row-arrow">{{chevronRightIcon}}</span>
+    </button>
+    {{adminRowHtml}}
+  </section>
+
+  <section class="stack-3">
+    <div class="segmented segmented-2 profile-subtab">
+      <button type="button" class="seg-btn {{mineActiveClass}}" data-prof-tab="mine">
+        Nhân vật của tôi ({{myCharsRawCount}})
+      </button>
+      <button type="button" class="seg-btn {{favsActiveClass}}" data-prof-tab="favs">
+        Yêu thích ({{favCharsRawCount}})
+      </button>
+    </div>
+    {{charactersBodyHtml}}
+  </section>
+</div>

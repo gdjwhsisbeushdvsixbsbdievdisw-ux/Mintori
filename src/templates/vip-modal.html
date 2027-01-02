@@ -1,0 +1,59 @@
+<div class="wv-shell">
+  <header class="wv-head">
+    <button type="button" class="chat-icon-btn" data-vip-close="1" aria-label="Đóng">
+      {{backIcon}}
+    </button>
+    <h2 class="wv-head-title font-display">Thành viên VIP Mintori</h2>
+    <div class="wv-head-right">
+      <button type="button" class="wv-head-link" data-vip-topup="1">Ví Mintori ›</button>
+    </div>
+  </header>
+
+  <div class="wv-scroll">
+    <div class="stack-4">
+      <div class="wv-balance-card">
+        <div class="wv-balance-top">
+          <span class="wv-balance-label">{{crownIcon}} Trạng thái hội viên</span>
+          <span class="wv-vip-status-pill {{statusClass}}">{{statusText}}</span>
+        </div>
+
+        <div class="wv-balance-cols">
+          <div class="wv-balance-col">
+            <div class="wv-balance-num font-mono-num">{{diamonds}} {{diamondIcon}}</div>
+            <div class="wv-balance-sub">Kim Cương hiện có</div>
+          </div>
+          <div class="wv-balance-col">
+            <div class="wv-balance-num font-mono-num">{{gold}} {{goldIcon}}</div>
+            <div class="wv-balance-sub">Vàng hiện có</div>
+          </div>
+        </div>
+
+        <div class="wv-balance-divider"></div>
+
+        <div class="row-between flex-wrap-gap-sm">
+          <span class="wv-deduct-label">Hạn dùng: <strong>{{expiryText}}</strong></span>
+          <button type="button" class="wv-vip-topup-pill" data-vip-topup="1">
+            {{diamondIcon}}
+            <span>Nạp Kim Cương</span>
+          </button>
+        </div>
+      </div>
+
+      {{feedbackHtml}}
+
+      <div class="stack-3">
+        <div class="wv-vip-tabs">
+          {{planTabsHtml}}
+        </div>
+
+        {{showcaseHtml}}
+
+        <div class="wv-vip-pager">
+          <button type="button" class="wv-pager-arrow" data-vip-step="-1" aria-label="Gói trước">{{prevIcon}}</button>
+          <div class="wv-pager-nums">{{pagerNumsHtml}}</div>
+          <button type="button" class="wv-pager-arrow" data-vip-step="1" aria-label="Gói tiếp theo">{{nextIcon}}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

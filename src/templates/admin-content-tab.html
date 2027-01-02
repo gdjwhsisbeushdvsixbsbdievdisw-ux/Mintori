@@ -1,0 +1,22 @@
+<div class="stack-4">
+  <div class="subtle-box row-between flex-wrap-gap-sm">
+    <div>
+      <strong class="admin-section-title">Hồ sơ Nhà Sáng Tạo: {{creatorPenName}}</strong>
+      <p class="admin-meta-text">Trạng thái: {{creatorStatusLabel}}{{creatorPermNote}}</p>
+    </div>
+    <div class="row-wrap">
+      <button type="button" class="btn btn-success btn-sm" data-adm-creator="approved" {{creatorBtnDisabled}}>Duyệt</button>
+      <button type="button" class="btn btn-danger-outline btn-sm" data-adm-creator="rejected" {{creatorBtnDisabled}}>Từ chối</button>
+    </div>
+  </div>
+
+  <section class="stack-2">
+    <div class="admin-subhead">Nhân vật ({{charCount}})</div>
+    {{charactersHtml}}
+  </section>
+
+  <section class="stack-2">
+    <div class="admin-subhead">Bài viết diễn đàn ({{postCount}})</div>
+    {{forumPostsHtml}}
+  </section>
+</div>

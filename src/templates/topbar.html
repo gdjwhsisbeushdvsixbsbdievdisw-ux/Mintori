@@ -1,0 +1,61 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <button
+      type="button"
+      class="brand-btn"
+      data-tb-action="logo"
+      aria-label="{{brandNameAttr}}"
+    >
+      <span class="brand-mark">{{brandIcon}}</span>
+      <span class="brand-name">{{brandName}}</span>
+    </button>
+
+    <nav class="topbar-nav" aria-label="Điều hướng chính">
+      {{navItemsHtml}}
+    </nav>
+
+    <div class="topbar-actions">
+      <button
+        type="button"
+        class="wallet-pill"
+        data-tb-action="wallet"
+        aria-label="Mở ví token"
+      >
+        <span class="wallet-pill-item font-mono-num">
+          {{diamondIcon}}
+          <span>{{diamonds}}</span>
+        </span>
+        <span class="wallet-pill-sep"></span>
+        <span class="wallet-pill-item wallet-pill-gold font-mono-num">
+          {{goldIcon}}
+          <span>{{gold}}</span>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        class="icon-btn"
+        data-tb-action="notifications"
+        aria-label="Thông báo"
+        title="Thông báo"
+      >
+        {{bellIcon}}
+        {{notifBadgeHtml}}
+      </button>
+
+      {{adminButtonHtml}}
+
+      <button
+        type="button"
+        class="icon-btn"
+        data-tb-action="settings"
+        aria-label="Cài đặt"
+        title="Cài đặt"
+      >
+        {{settingsIcon}}
+      </button>
+
+      {{authButtonHtml}}
+    </div>
+  </div>
+</header>

@@ -1,0 +1,26 @@
+<div class="admin-shell" id="adm-shell">
+  <div class="admin-tabs" id="adm-tab-bar" role="tablist" aria-label="Danh mục quản trị">
+    <button type="button" class="admin-tab-btn {{overviewActive}}" role="tab" aria-selected="{{overviewSelected}}" aria-controls="adm-tab-panel" data-adm-tab="overview">
+      <span>Tổng quan</span>
+    </button>
+    <button type="button" class="admin-tab-btn {{contentActive}}" role="tab" aria-selected="{{contentSelected}}" aria-controls="adm-tab-panel" data-adm-tab="content">
+      <span>Nội dung</span>
+    </button>
+    <button type="button" class="admin-tab-btn {{reportsActive}}" role="tab" aria-selected="{{reportsSelected}}" aria-controls="adm-tab-panel" data-adm-tab="reports">
+      <span>Báo cáo</span>
+      <span class="admin-tab-badge {{reportsBadgeClass}}" id="adm-reports-badge">{{pendingReportsCount}}</span>
+    </button>
+    <button type="button" class="admin-tab-btn {{usersActive}}" role="tab" aria-selected="{{usersSelected}}" aria-controls="adm-tab-panel" data-adm-tab="users">
+      <span>Thành viên</span>
+    </button>
+    <button type="button" class="admin-tab-btn {{catalogActive}}" role="tab" aria-selected="{{catalogSelected}}" aria-controls="adm-tab-panel" data-adm-tab="catalog">
+      <span>Cửa hàng</span>
+    </button>
+    <button type="button" class="admin-tab-btn {{tokensActive}}" role="tab" aria-selected="{{tokensSelected}}" aria-controls="adm-tab-panel" data-adm-tab="tokens">
+      <span>Token &amp; GD</span>
+    </button>
+  </div>
+  <div class="admin-panel" id="adm-tab-panel" role="tabpanel">
+    {{tabBody}}
+  </div>
+</div>

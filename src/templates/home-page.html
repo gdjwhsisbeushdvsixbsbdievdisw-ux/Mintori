@@ -1,0 +1,43 @@
+<div class="stack-5">
+  <section class="hero-banner">
+    {{heroImageHtml}}
+    <div class="hero-banner-scrim"></div>
+    <div class="hero-content">
+      <span class="hero-kicker">Không gian sáng tạo &amp; trò chuyện nhân vật</span>
+      <h1 class="hero-title">Khám phá &amp; trò chuyện nhân vật trên {{brandName}}</h1>
+      <p class="hero-desc">
+        Tạo nhân vật AI của riêng bạn, nhúng thẻ HTML tương tác an toàn và đồng hành cùng cộng đồng ấm áp.
+      </p>
+      <div class="row-wrap">
+        <button type="button" class="btn btn-primary" data-home-nav="explore">
+          {{compassIcon}}
+          <span>Khám phá ngay</span>
+        </button>
+        <button type="button" class="btn btn-hero-glass" data-home-nav="create">
+          {{plusIcon}}
+          <span>Tạo nhân vật</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="stack-3" aria-label="Duyệt theo chủ đề">
+    <div class="cat-strip">{{categoryButtonsHtml}}</div>
+  </section>
+
+  <section class="stack-3">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">Nhân vật nổi bật</h2>
+        <p class="section-sub">Được cộng đồng yêu thích nhất tuần này · {{featuredCount}} nhân vật</p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" data-home-nav="explore">
+        <span>Xem tất cả</span>
+        {{chevronRightIcon}}
+      </button>
+    </div>
+    {{featuredBodyHtml}}
+  </section>
+
+  {{forumSectionHtml}}
+</div>

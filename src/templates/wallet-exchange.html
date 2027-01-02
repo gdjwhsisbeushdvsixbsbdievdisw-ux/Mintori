@@ -1,0 +1,35 @@
+<form data-wallet-exchange-form="1" class="stack-4">
+  <div class="surface-box wallet-exchange-info">
+    Quy đổi <strong>một chiều</strong> từ Kim Cương sang Vàng. Tỷ lệ cố định:
+    <strong class="font-mono-num text-main-strong">1 Kim Cương = {{rate}} Vàng</strong>.
+    Không hỗ trợ đổi ngược lại.
+  </div>
+
+  <div class="stack-2">
+    <label for="exchange-amount" class="field-label-sm">Số Kim Cương muốn đổi</label>
+    <div class="wallet-exchange-row">
+      <input
+        id="exchange-amount"
+        type="number"
+        min="1"
+        step="1"
+        value="{{exchangeInputAttr}}"
+        class="input-field font-mono-num wallet-exchange-input"
+      />
+      {{presetButtonsHtml}}
+    </div>
+    <p class="wallet-preview-line">
+      Nhận được:
+      <strong id="wallet-exchange-gold-preview" class="font-mono-num text-gold-semibold">
+        {{previewGold}} Vàng
+      </strong>
+    </p>
+  </div>
+
+  {{exchangeMessageHtml}}
+
+  <button type="submit" class="btn btn-primary btn-full">
+    {{swapIcon}}
+    <span>Đổi sang Vàng</span>
+  </button>
+</form>

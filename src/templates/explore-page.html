@@ -1,0 +1,42 @@
+<div class="stack-5">
+  <div class="section-head">
+    <div>
+      <h1 class="section-title explore-page-title">Khám phá cộng đồng</h1>
+      <p class="section-sub">Tìm nhân vật theo chủ đề, thẻ HTML và thảo luận mới nhất</p>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" data-exp-action="forum">
+      {{usersIcon}}
+      <span>Diễn đàn ({{forumCount}})</span>
+    </button>
+  </div>
+
+  <div class="explore-toolbar">
+    <div class="explore-search-row">
+      <div class="search-input-wrap">
+        <span class="search-input-icon" aria-hidden="true">{{searchIcon}}</span>
+        <input
+          id="explore-search-input"
+          type="search"
+          class="input-field"
+          placeholder="Tìm tên nhân vật, tag, tác giả..."
+          value="{{searchQueryAttr}}"
+          aria-label="Tìm kiếm nhân vật"
+        />
+      </div>
+      <select id="explore-sort" class="select-field explore-sort-select" aria-label="Sắp xếp">
+        <option value="popular" {{sortPopularSelected}}>Phổ biến nhất</option>
+        <option value="newest" {{sortNewestSelected}}>Mới nhất</option>
+      </select>
+    </div>
+    <div class="chip-row" role="tablist" aria-label="Danh mục nhân vật">
+      {{categoryChipsHtml}}
+    </div>
+    <div class="row-between">
+      <span id="explore-result-count" class="meta-row font-mono-num">Hiển thị {{resultCount}} nhân vật</span>
+      <span id="explore-reset-wrap">{{resetButtonHtml}}</span>
+    </div>
+  </div>
+
+  <div id="explore-results-wrap">{{resultsBodyHtml}}</div>
+  {{forumSectionHtml}}
+</div>

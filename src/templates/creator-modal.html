@@ -1,0 +1,22 @@
+<div class="stack-4">
+  <div class="subtle-box row-between flex-wrap-gap-sm">
+    <div>
+      <p class="field-label-sm no-margin">Trạng thái hồ sơ</p>
+      <strong class="font-display creator-status-title">{{statusText}}</strong>
+    </div>
+    <span class="tag-chip tag-chip-mint">Chia sẻ {{sharePercent}}%</span>
+  </div>
+
+  <div class="grid-2">
+    <div class="surface-box">
+      <p class="field-label-sm">Người theo dõi</p>
+      <p class="font-mono-num creator-stat-num">{{followersCount}}</p>
+    </div>
+    <div class="surface-box">
+      <p class="field-label-sm">Nhân vật đã tạo</p>
+      <p class="font-mono-num creator-stat-num">{{createdCount}}</p>
+    </div>
+  </div>
+
+  {{mainSectionHtml}}
+</div>

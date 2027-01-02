@@ -3,6 +3,7 @@ import './styles/base.css';
 import './styles/layout.css';
 import './styles/pages.css';
 import './styles/overlays.css';
+import './styles/utilities.css';
 
 import { MintoriApp } from './app/MintoriApp';
 

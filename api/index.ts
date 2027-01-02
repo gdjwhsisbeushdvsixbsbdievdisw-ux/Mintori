@@ -1,10 +1,10 @@
 import 'dotenv/config';
 import express from 'express';
-import { optionalAuth } from '../server/authMiddleware.ts';
-import { adminRouter } from '../server/routes/adminRoutes.ts';
-import { appRouter } from '../server/routes/appRoutes.ts';
-import { authRouter } from '../server/routes/authRoutes.ts';
-import { oauthApiRouter, oauthCallbackRouter } from '../server/routes/oauthRoutes.ts';
+import { optionalAuth } from '../server/authMiddleware.js';
+import { adminRouter } from '../server/routes/adminRoutes.js';
+import { appRouter } from '../server/routes/appRoutes.js';
+import { authRouter } from '../server/routes/authRoutes.js';
+import { oauthApiRouter, oauthCallbackRouter } from '../server/routes/oauthRoutes.js';
 
 const app = express();
 

@@ -1,0 +1,22 @@
+<div class="otp-email-chip">
+  <span>Mã đã gửi tới <strong>{{email}}</strong></span>
+  <button type="button" class="btn btn-ghost btn-sm" data-otp-edit-email="1">Đổi email</button>
+</div>
+<div>
+  <label class="field-label-sm" for="auth-otp-code">Nhập mã OTP (6 chữ số)</label>
+  <input
+    id="auth-otp-code"
+    type="text"
+    inputmode="numeric"
+    pattern="[0-9]{6}"
+    maxlength="6"
+    autocomplete="one-time-code"
+    class="input-field otp-code-input"
+    value="{{otpCodeAttr}}"
+    placeholder="000000"
+    required
+  />
+  <p class="auth-otp-hint">
+    Nếu email chỉ hiện nút <strong>Sign in</strong> (chưa hiện 6 số), bạn có thể bấm trực tiếp vào link đó để đăng nhập hoặc bật <code>{{ .Token }}</code> trong mẫu <strong>Magic Link</strong> trên Supabase.
+  </p>
+</div>

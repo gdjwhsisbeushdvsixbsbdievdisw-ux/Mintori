@@ -1,0 +1,49 @@
+<div class="stack-4">
+  <div class="subtle-box row-between flex-wrap-gap-sm">
+    <div>
+      <strong class="admin-section-title">Quản lý gói nạp &amp; cửa hàng vật phẩm</strong>
+      <p class="admin-meta-text">{{catalogPermNote}}</p>
+    </div>
+  </div>
+
+  <section class="stack-2">
+    <div class="admin-subhead">Gói nạp Kim Cương ({{packCount}})</div>
+    <form class="subtle-box stack-3" data-adm-pack-form="1">
+      <input type="hidden" id="adm-pack-id" value="{{packEditId}}" />
+      <div class="admin-form-grid">
+        <input id="adm-pack-label" class="input-field input-compact" placeholder="Tên gói (VD: Gói Bầu Trời)" value="{{packEditLabel}}" required {{catalogDisabled}} />
+        <input id="adm-pack-diamonds" type="number" min="1" class="input-field input-compact font-mono-num" placeholder="Kim Cương gốc" value="{{packEditDiamonds}}" required {{catalogDisabled}} />
+        <input id="adm-pack-bonus" type="number" min="0" class="input-field input-compact font-mono-num" placeholder="Kim Cương tặng thêm" value="{{packEditBonus}}" {{catalogDisabled}} />
+        <input id="adm-pack-price" type="number" min="1000" step="1000" class="input-field input-compact font-mono-num" placeholder="Giá VND" value="{{packEditPrice}}" required {{catalogDisabled}} />
+      </div>
+      <div class="row-wrap">
+        <button type="submit" class="btn btn-primary btn-sm" {{catalogDisabled}}>{{packSubmitLabel}}</button>
+        {{packCancelBtn}}
+      </div>
+    </form>
+    {{packagesHtml}}
+  </section>
+
+  <section class="stack-2">
+    <div class="admin-subhead">Vật phẩm cửa hàng ({{itemCount}})</div>
+    <form class="subtle-box stack-3" data-adm-item-form="1">
+      <input type="hidden" id="adm-item-id" value="{{itemEditId}}" />
+      <div class="admin-form-grid">
+        <input id="adm-item-name" class="input-field input-compact" placeholder="Tên vật phẩm" value="{{itemEditName}}" required {{catalogDisabled}} />
+        <select id="adm-item-category" class="select-field input-compact" {{catalogDisabled}}>
+          {{itemCategoryOptions}}
+        </select>
+        <select id="adm-item-currency" class="select-field input-compact" {{catalogDisabled}}>
+          {{itemCurrencyOptions}}
+        </select>
+        <input id="adm-item-price" type="number" min="0" class="input-field input-compact font-mono-num" placeholder="Giá bán" value="{{itemEditPrice}}" required {{catalogDisabled}} />
+      </div>
+      <input id="adm-item-desc" class="input-field input-compact" placeholder="Mô tả ngắn vật phẩm..." value="{{itemEditDesc}}" required {{catalogDisabled}} />
+      <div class="row-wrap">
+        <button type="submit" class="btn btn-primary btn-sm" {{catalogDisabled}}>{{itemSubmitLabel}}</button>
+        {{itemCancelBtn}}
+      </div>
+    </form>
+    {{shopItemsHtml}}
+  </section>
+</div>
