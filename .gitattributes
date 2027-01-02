@@ -1,0 +1,12 @@
+# Explicit language detection rules for GitHub Linguist
+*.html linguist-detectable=true linguist-language=HTML
+*.css linguist-detectable=true linguist-language=CSS
+*.js linguist-detectable=true linguist-language=JavaScript
+*.mjs linguist-detectable=true linguist-language=JavaScript
+*.ts linguist-detectable=true linguist-language=TypeScript
+*.tsx linguist-detectable=true linguist-language=TypeScript
+
+# Exclude lockfiles and generated assets from language statistics
+bun.lock linguist-vendored
+package-lock.json linguist-vendored
+dist/** linguist-generated

@@ -265,6 +265,19 @@ export interface CoupleState {
   lastDailyGreetingDate: string | null;
 }
 
+export interface CouponItem {
+  code: string;
+  currency: 'diamonds' | 'gold';
+  amount: number;
+  remaining: number;
+}
+
+export interface SystemNotificationPayload {
+  title: string;
+  message: string;
+  badge?: string;
+}
+
 export interface MintoriState {
   activeTab: NavTab;
   user: UserProfile;
@@ -284,8 +297,11 @@ export interface MintoriState {
   creator: CreatorProfileState;
   forumPosts: ForumPost[];
   forumReports: ForumReport[];
+  chatReports?: ChatReport[];
   couple: CoupleState;
   managedUsers: ManagedUser[];
   topUpPackages: TopUpPackageItem[];
   shopItems: ShopItem[];
+  coupons?: CouponItem[];
 }
+
