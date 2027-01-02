@@ -1,0 +1,29 @@
+<div class="cr-decorator-actions">
+  <button type="button" class="cr-tool-outline-btn {{guideActiveClass}}" data-cr-action="toggle-html-guide">
+    {{bookOpenIcon}}
+    <span>Hướng dẫn</span>
+  </button>
+  <button type="button" class="cr-tool-outline-btn {{presetsActiveClass}}" data-cr-action="toggle-html-presets">
+    {{wandIcon}}
+    <span>Mẫu trang trí</span>
+  </button>
+</div>
+
+{{guideHtml}}
+{{presetsHtml}}
+
+<div class="cr-field-block">
+  <textarea id="cr-html" class="textarea-field font-mono-num html-code-input" maxlength="25000" placeholder="Thêm mã HTML để tạo hiệu ứng hiển thị độc đáo cho phần mở đầu của nhân vật. Nội dung này chỉ dùng để hiển thị và không được AI đọc.">{{htmlContent}}</textarea>
+  <div class="cr-char-count font-mono-num" id="cr-count-html">{{htmlContentLen}}/25000</div>
+</div>
+
+<div class="cr-field-block">
+  <span class="field-label-sm no-margin">Xem trước HTML Sandbox</span>
+  <iframe
+    id="cr-html-preview-iframe"
+    class="html-sandbox-frame"
+    sandbox="allow-scripts"
+    srcdoc="{{htmlContentAttr}}"
+    title="Xem trước HTML Sandbox"
+  ></iframe>
+</div>

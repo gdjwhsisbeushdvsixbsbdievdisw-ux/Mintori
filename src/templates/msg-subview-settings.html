@@ -1,0 +1,76 @@
+<div class="chat-subview-head">
+  <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
+    {{backIcon}}
+  </button>
+  <h3 class="chat-subview-title font-display">Cài đặt Trò chuyện</h3>
+  <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Đóng">
+    {{closeIcon}}
+  </button>
+</div>
+<div class="chat-subview-body">
+  <div class="subtle-box row-between">
+    <div class="row-wrap">
+      <span>{{diamondIcon}} <strong class="font-mono-num">{{diamonds}}</strong></span>
+      <span class="sep-muted">|</span>
+      <span>{{goldIcon}} <strong class="font-mono-num">{{gold}}</strong></span>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" data-msg-action="wallet">Mở ví</button>
+  </div>
+
+  <div class="chat-settings-group">
+    <button type="button" class="chat-settings-row" data-msg-action="view-char">
+      <span>Xem Nhân vật ({{shortName}})</span>
+      <span class="chat-settings-val">{{chevronRightIcon}}</span>
+    </button>
+  </div>
+
+  <div class="chat-settings-group">
+    <div class="chat-settings-row">
+      <span>Tên vai trò của bạn</span>
+      <input
+        id="chat-persona-input"
+        class="input-field input-compact select-auto"
+        value="{{personaAttr}}"
+        placeholder="Tên xưng hô..."
+      />
+    </div>
+    <button type="button" class="chat-settings-row" data-msg-subview="models">
+      <span>Mô hình chat</span>
+      <span class="chat-settings-val">{{modelBadge}} {{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="chat-settings-row" data-msg-action="toggle-thoughts">
+      <span>Suy nghĩ bên trong (💭)</span>
+      <span class="chat-toggle-switch {{thoughtsOnClass}}"></span>
+    </button>
+    <button type="button" class="chat-settings-row" data-msg-action="toggle-intimacy">
+      <span>Chế độ Thân thiết</span>
+      <span class="chat-toggle-switch {{intimacyOnClass}}"></span>
+    </button>
+  </div>
+
+  <div class="chat-settings-group">
+    <button type="button" class="chat-settings-row" data-msg-action="cycle-bg">
+      <span>Cài đặt hình nền trò chuyện</span>
+      <span class="chat-settings-val">{{bgLabel}} {{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="chat-settings-row" data-msg-action="cycle-font">
+      <span>Phông chữ khung chat</span>
+      <span class="chat-settings-val">{{fsLabel}} {{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="chat-settings-row" data-msg-subview="memory">
+      <span>Nhật ký &amp; Bộ nhớ ngữ cảnh</span>
+      <span class="chat-settings-val">{{chevronRightIcon}}</span>
+    </button>
+  </div>
+
+  <div class="chat-settings-group">
+    <button type="button" class="chat-settings-row" data-msg-subview="history">
+      <span>Tìm kiếm &amp; Lịch sử trò chuyện</span>
+      <span class="chat-settings-val">{{threadLen}} tin {{chevronRightIcon}}</span>
+    </button>
+    <button type="button" class="chat-settings-row text-danger" data-msg-action="reset-chat">
+      <span>Bắt đầu Trò chuyện Mới</span>
+      <span class="chat-settings-val">{{refreshIcon}}</span>
+    </button>
+  </div>
+</div>

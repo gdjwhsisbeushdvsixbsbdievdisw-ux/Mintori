@@ -5,6 +5,17 @@ import { renderTemplate } from "../app/template";
 import { safeReadStorage, safeWriteStorage } from "../services/storageService";
 import createTemplate from "../templates/create-character-page.html?raw";
 import starterHtmlTemplate from "../templates/starter-character.html?raw";
+import weatherMusicPresetTemplate from "../templates/cr-preset-weather-music.html?raw";
+import statusCardPresetTemplate from "../templates/cr-preset-status-card.html?raw";
+import secBasicTemplate from "../templates/cr-sec-basic.html?raw";
+import secPublicTemplate from "../templates/cr-sec-public.html?raw";
+import secPersonalityTemplate from "../templates/cr-sec-personality.html?raw";
+import secDecoratorTemplate from "../templates/cr-sec-decorator.html?raw";
+import secOpeningTemplate from "../templates/cr-sec-opening.html?raw";
+import secAdvancedTemplate from "../templates/cr-sec-advanced.html?raw";
+import previewMenuTemplate from "../templates/cr-preview-menu.html?raw";
+import previewCharacterTemplate from "../templates/cr-preview-character.html?raw";
+import previewChatTemplate from "../templates/cr-preview-chat.html?raw";
 
 const DRAFT_STORAGE_KEY = "mintori_create_draft_v1";
 
@@ -36,60 +47,12 @@ const HTML_DECOR_PRESETS = [
   {
     id: "weather_music",
     name: "Hộp Nhạc Thời Tiết",
-    html: `<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8" />
-  <style>
-    body { margin:0; font-family:system-ui,sans-serif; background:linear-gradient(135deg,#0f172a,#1e3a5f); color:#f8fafc; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:16px; box-sizing:border-box; }
-    .box { width:100%; max-width:340px; border-radius:20px; padding:18px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); text-align:center; }
-    .row { display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
-    button { border:0; border-radius:999px; padding:8px 14px; background:#f472b6; color:#fff; font-weight:700; cursor:pointer; }
-  </style>
-</head>
-<body>
-  <div class="box">
-    <h3 id="title" style="margin:0 0 6px;">🎵 Mưa Đầu Mùa</h3>
-    <p id="desc" style="margin:0;color:#cbd5e1;font-size:13px;">Chạm để đổi bầu không khí hiện tại trong phòng.</p>
-    <div class="row">
-      <button onclick="setMood('🎵 Mưa Đầu Mùa','Tiếng mưa rơi tí tách bên cửa sổ quán cà phê.')">Mưa nhẹ</button>
-      <button onclick="setMood('☀️ Nắng Bạc Hà','Ánh nắng chiều dịu dàng xuyên qua rèm cửa.')">Nắng ấm</button>
-      <button onclick="setMood('🌙 Đêm Đầy Sao','Bầu trời đêm tĩnh lặng và dải ngân hà sáng nhẹ.')">Đêm sao</button>
-    </div>
-  </div>
-  <script>
-    function setMood(t, d) {
-      document.getElementById('title').textContent = t;
-      document.getElementById('desc').textContent = d;
-    }
-  </script>
-</body>
-</html>`
+    html: weatherMusicPresetTemplate
   },
   {
     id: "status_card",
     name: "Thẻ Trạng Thái Nhân Vật",
-    html: `<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8" />
-  <style>
-    body { margin:0; font-family:system-ui,sans-serif; background:#fff1f2; color:#1f2937; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:14px; box-sizing:border-box; }
-    .hud { width:100%; max-width:340px; background:#fff; border:1px solid #fecdd3; border-radius:18px; padding:16px; box-shadow:0 8px 24px rgba(236,72,153,0.12); }
-    .stat { display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px dashed #ffe4e6; }
-    .stat:last-child { border-bottom:0; }
-    .badge { display:inline-block; background:#fce7f3; color:#db2777; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; margin-bottom:8px; }
-  </style>
-</head>
-<body>
-  <div class="hud">
-    <span class="badge">✨ Trạng thái mở đầu</span>
-    <div class="stat"><span>Tâm trạng</span><strong>Hào hứng</strong></div>
-    <div class="stat"><span>Địa điểm</span><strong>Quán trà góc phố</strong></div>
-    <div class="stat"><span>Ghi chú</span><strong>Đang chờ bạn bắt chuyện</strong></div>
-  </div>
-</body>
-</html>`
+    html: statusCardPresetTemplate
   }
 ];
 
@@ -215,314 +178,117 @@ class CreateCharacterPage {
     const canUpload = Boolean(this.props?.onUploadAvatar);
 
     if (secId === "basic") {
-      return `
-        <div class="cr-field-block">
-          <div class="cr-field-head">
-            <label class="cr-field-label" for="cr-name">Tên <span class="cr-req-star">*</span></label>
-          </div>
-          <input id="cr-name" class="input-field" maxlength="40" placeholder="Nhập tên nhân vật" value="${escapeAttr(s.name)}" />
-          <div class="cr-char-count font-mono-num" id="cr-count-name">${s.name.length}/40</div>
-        </div>
-
-        <div class="cr-field-block">
-          <div class="cr-field-head">
-            <span class="cr-field-label">Ảnh đại diện <span class="cr-req-star">*</span></span>
-          </div>
-          <div class="cr-avatar-picker-center">
-            <div class="cr-avatar-circle">
-              ${avatarSrc
-                ? `<img src="${escapeAttr(avatarSrc)}" alt="Avatar" referrerpolicy="no-referrer" />`
-                : `<span class="text-muted">${iconSvg("camera", 28)}</span>`}
-              ${canUpload
-                ? `<label class="cr-avatar-cam-badge" title="Tải ảnh lên">
-                    ${iconSvg("camera", 14)}
-                    <input id="cr-avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden ${this.uploading ? "disabled" : ""} />
-                  </label>`
-                : ""}
-            </div>
-            <div class="avatar-preset-grid fill-w">
-              ${PRESET_AVATARS.map((preset) => `
-                <button
-                  type="button"
-                  class="avatar-preset-btn ${s.avatarUrl === preset.url ? "is-selected" : ""}"
-                  data-cr-avatar="${escapeAttr(preset.url)}"
-                  title="${escapeAttr(preset.label)}"
-                >
-                  <img src="${escapeAttr(preset.url)}" alt="${escapeAttr(preset.label)}" referrerpolicy="no-referrer" />
-                </button>
-              `).join("")}
-            </div>
-            <input id="cr-avatar-url" class="input-field input-compact" placeholder="Hoặc dán URL ảnh đại diện (https://...)" value="${escapeAttr(s.avatarUrl)}" />
-          </div>
-        </div>
-
-        <div class="cr-field-block">
-          <span class="cr-field-label">Giới tính <span class="cr-req-star">*</span></span>
-          <div class="cr-gender-grid">
-            ${["Nam", "Nữ", "Khác"].map((g) => `
-              <button type="button" class="cr-choice-pill ${s.gender === g ? "is-selected" : ""}" data-cr-gender="${escapeAttr(g)}">${g}</button>
-            `).join("")}
-          </div>
-        </div>
-
-        <div class="cr-field-block">
-          <label class="cr-field-label" for="cr-age">Tuổi</label>
-          <input id="cr-age" class="input-field" maxlength="10" placeholder="Vui lòng nhập tuổi của nhân vật" value="${escapeAttr(s.age)}" />
-          <div class="cr-char-count font-mono-num" id="cr-count-age">${s.age.length}/10</div>
-        </div>
-
-        <div class="cr-field-block">
-          <label class="cr-field-label" for="cr-job">Nghề nghiệp</label>
-          <input id="cr-job" class="input-field" maxlength="60" placeholder="Vui lòng nhập nghề nghiệp của nhân vật" value="${escapeAttr(s.job)}" />
-          <div class="cr-char-count font-mono-num" id="cr-count-job">${s.job.length}/60</div>
-        </div>
-
-        <div class="cr-field-block">
-          <span class="cr-field-label">Thẻ <span class="cr-req-star">*</span></span>
-          <div class="cr-tags-wrap">
-            ${s.tags.map((tag) => `
-              <button type="button" class="cr-tag-item" data-cr-removetag="${escapeAttr(tag)}" title="Bấm để gỡ thẻ">
-                <span>${escapeHtml(tag)}</span>
-                <span aria-hidden="true">×</span>
-              </button>
-            `).join("")}
-            <button type="button" class="cr-add-tag-btn" data-cr-action="toggle-tags">+ Thêm Thẻ</button>
-          </div>
-          ${this.showTagPicker ? `
-            <div class="subtle-box stack-2">
-              <div class="cr-tags-wrap">
-                ${SUGGESTED_TAGS.filter((t) => !s.tags.includes(t)).map((t) => `
-                  <button type="button" class="chat-starter-btn" data-cr-addtag="${escapeAttr(t)}">+ ${escapeHtml(t)}</button>
-                `).join("")}
-              </div>
-              <div class="inline-form-row">
-                <input id="cr-custom-tag-input" class="input-field input-compact" placeholder="Nhập thẻ mới..." value="${escapeAttr(this.customTagDraft)}" />
-                <button type="button" class="btn btn-outline btn-sm" data-cr-action="add-custom-tag">Thêm</button>
-              </div>
-            </div>
-          ` : ""}
-        </div>
-
-        <div class="cr-field-block">
-          <label class="cr-field-label" for="cr-slogan">Câu slogan <span class="cr-req-star">*</span></label>
-          <textarea id="cr-slogan" class="textarea-field textarea-xs" maxlength="100" placeholder="Viết một câu ngắn gói gọn bản chất của nhân vật hoặc một khoảnh khắc làm tim rung động.">${escapeHtml(s.slogan)}</textarea>
-          <div class="cr-char-count font-mono-num" id="cr-count-slogan">${s.slogan.length}/100</div>
-        </div>
-
-        <div class="cr-field-block">
-          <label class="cr-field-label" for="cr-creator-note">Ghi chú của người tạo</label>
-          <textarea id="cr-creator-note" class="textarea-field textarea-sm" maxlength="500" placeholder="Chia sẻ cảm hứng hoặc các mô hình AI được khuyên dùng và mẹo tương tác với nhân vật này.">${escapeHtml(s.creatorNote)}</textarea>
-          <div class="cr-char-count font-mono-num" id="cr-count-note">${s.creatorNote.length}/500</div>
-        </div>
-
-        <div class="cr-field-block">
-          <span class="cr-field-label">Cài đặt hình nền trò chuyện</span>
-          <div class="cr-gender-grid">
-            ${[
-              { id: "bg_default", label: "Mặc định" },
-              { id: "bg_cloud", label: "Mây Sớm" },
-              { id: "bg_mint_garden", label: "Vườn Bạc Hà" }
-            ].map((bg) => `
-              <button type="button" class="cr-choice-pill ${s.chatBgId === bg.id ? "is-selected" : ""}" data-cr-chatbg="${bg.id}">${bg.label}</button>
-            `).join("")}
-          </div>
-        </div>
-      `;
+      return renderTemplate(secBasicTemplate, {
+        nameAttr: escapeAttr(s.name),
+        nameLen: String(s.name.length),
+        avatarInnerHtml: avatarSrc
+          ? `<img src="${escapeAttr(avatarSrc)}" alt="Avatar" referrerpolicy="no-referrer" />`
+          : `<span class="text-muted">${iconSvg("camera", 28)}</span>`,
+        uploadBadgeHtml: canUpload
+          ? `<label class="cr-avatar-cam-badge" title="Tải ảnh lên">${iconSvg("camera", 14)}<input id="cr-avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden ${this.uploading ? "disabled" : ""} /></label>`
+          : "",
+        presetsHtml: PRESET_AVATARS.map((preset) => `<button type="button" class="avatar-preset-btn ${s.avatarUrl === preset.url ? "is-selected" : ""}" data-cr-avatar="${escapeAttr(preset.url)}" title="${escapeAttr(preset.label)}"><img src="${escapeAttr(preset.url)}" alt="${escapeAttr(preset.label)}" referrerpolicy="no-referrer" /></button>`).join(""),
+        avatarUrlAttr: escapeAttr(s.avatarUrl),
+        gendersHtml: ["Nam", "Nữ", "Khác"].map((g) => `<button type="button" class="cr-choice-pill ${s.gender === g ? "is-selected" : ""}" data-cr-gender="${escapeAttr(g)}">${g}</button>`).join(""),
+        ageAttr: escapeAttr(s.age),
+        ageLen: String(s.age.length),
+        jobAttr: escapeAttr(s.job),
+        jobLen: String(s.job.length),
+        tagsHtml: s.tags.map((tag) => `<button type="button" class="cr-tag-item" data-cr-removetag="${escapeAttr(tag)}" title="Bấm để gỡ thẻ"><span>${escapeHtml(tag)}</span><span aria-hidden="true">×</span></button>`).join(""),
+        tagPickerHtml: this.showTagPicker
+          ? `<div class="subtle-box stack-2"><div class="cr-tags-wrap">${SUGGESTED_TAGS.filter((t) => !s.tags.includes(t)).map((t) => `<button type="button" class="chat-starter-btn" data-cr-addtag="${escapeAttr(t)}">+ ${escapeHtml(t)}</button>`).join("")}</div><div class="inline-form-row"><input id="cr-custom-tag-input" class="input-field input-compact" placeholder="Nhập thẻ mới..." value="${escapeAttr(this.customTagDraft)}" /><button type="button" class="btn btn-outline btn-sm" data-cr-action="add-custom-tag">Thêm</button></div></div>`
+          : "",
+        slogan: escapeHtml(s.slogan),
+        sloganLen: String(s.slogan.length),
+        creatorNote: escapeHtml(s.creatorNote),
+        creatorNoteLen: String(s.creatorNote.length),
+        chatBgsHtml: [
+          { id: "bg_default", label: "Mặc định" },
+          { id: "bg_cloud", label: "Mây Sớm" },
+          { id: "bg_mint_garden", label: "Vườn Bạc Hà" }
+        ].map((bg) => `<button type="button" class="cr-choice-pill ${s.chatBgId === bg.id ? "is-selected" : ""}" data-cr-chatbg="${bg.id}">${bg.label}</button>`).join("")
+      });
     }
 
     if (secId === "public") {
-      return `
-        <div class="cr-field-block">
-          <div class="cr-field-head">
-            <button type="button" class="cr-template-link-btn" data-cr-action="fill-public-tpl">
-              <span>Mẫu</span>
-              ${iconSvg("fileText", 14)}
-            </button>
-          </div>
-          <textarea id="cr-public-info" class="textarea-field" maxlength="3000" placeholder="Viết giới thiệu hấp dẫn để người khác biết nhân vật này là ai.">${escapeHtml(s.publicInfo)}</textarea>
-          <div class="cr-char-count font-mono-num" id="cr-count-public">${s.publicInfo.length}/3000</div>
-        </div>
-      `;
+      return renderTemplate(secPublicTemplate, {
+        fileTextIcon: iconSvg("fileText", 14),
+        publicInfo: escapeHtml(s.publicInfo),
+        publicInfoLen: String(s.publicInfo.length)
+      });
     }
 
     if (secId === "personality") {
-      return `
-        <div class="cr-field-block">
-          <div class="cr-field-head">
-            <button type="button" class="cr-template-link-btn" data-cr-action="fill-personality-tpl">
-              <span>Mẫu</span>
-              ${iconSvg("fileText", 14)}
-            </button>
-          </div>
-          <textarea id="cr-personality" class="textarea-field" maxlength="15000" placeholder="Mô tả tính cách của nhân vật. Ví dụ: sở thích/ghét, quan hệ với người dùng, bí mật ẩn... Tính cách là linh hồn của nhân vật.">${escapeHtml(s.personality)}</textarea>
-          <div class="cr-char-count font-mono-num" id="cr-count-personality">${s.personality.length}/15000</div>
-        </div>
-
-        <div class="cr-field-block">
-          <label class="cr-field-label" for="cr-expand-select">Mở rộng tính cách nhân vật</label>
-          <select id="cr-expand-select" class="select-field">
-            <option value="off" ${s.personalityExpand === "off" ? "selected" : ""}>Tắt</option>
-            <option value="balanced" ${s.personalityExpand === "balanced" ? "selected" : ""}>Cân bằng (gợi ý biểu cảm &amp; cử chỉ)</option>
-            <option value="immersive" ${s.personalityExpand === "immersive" ? "selected" : ""}>Nhập vai sâu (ưu tiên giữ thiết lập &amp; suy nghĩ)</option>
-          </select>
-        </div>
-      `;
+      return renderTemplate(secPersonalityTemplate, {
+        fileTextIcon: iconSvg("fileText", 14),
+        personality: escapeHtml(s.personality),
+        personalityLen: String(s.personality.length),
+        expandOffSelected: s.personalityExpand === "off" ? "selected" : "",
+        expandBalancedSelected: s.personalityExpand === "balanced" ? "selected" : "",
+        expandImmersiveSelected: s.personalityExpand === "immersive" ? "selected" : ""
+      });
     }
 
     if (secId === "decorator") {
-      return `
-        <div class="cr-decorator-actions">
-          <button type="button" class="cr-tool-outline-btn ${this.showHtmlGuide ? "is-active" : ""}" data-cr-action="toggle-html-guide">
-            ${iconSvg("bookOpen", 16)}
-            <span>Hướng dẫn</span>
-          </button>
-          <button type="button" class="cr-tool-outline-btn ${this.showHtmlPresets ? "is-active" : ""}" data-cr-action="toggle-html-presets">
-            ${iconSvg("wand2", 16)}
-            <span>Mẫu trang trí</span>
-          </button>
-        </div>
-
-        ${this.showHtmlGuide ? `
-          <div class="subtle-box stack-2">
-            <strong class="admin-item-title-sm">Hướng dẫn Trang trí mã HTML</strong>
-            <p class="text-body-sm no-margin">Mã HTML chạy trong khung <code>iframe sandbox</code> riêng tư ở đầu cuộc trò chuyện. Bạn có thể dùng CSS và JavaScript nhẹ để tạo hiệu ứng thời tiết, thiệp chúc mừng hoặc bảng trạng thái tương tác.</p>
-          </div>
-        ` : ""}
-
-        ${this.showHtmlPresets ? `
-          <div class="subtle-box stack-2">
-            <strong class="admin-item-title-sm">Chọn nhanh mẫu trang trí</strong>
-            <div class="row-wrap">
-              ${HTML_DECOR_PRESETS.map((p) => `
-                <button type="button" class="btn btn-outline btn-sm" data-cr-htmlpreset="${escapeAttr(p.id)}">${escapeHtml(p.name)}</button>
-              `).join("")}
-            </div>
-          </div>
-        ` : ""}
-
-        <div class="cr-field-block">
-          <textarea id="cr-html" class="textarea-field font-mono-num html-code-input" maxlength="25000" placeholder="Thêm mã HTML để tạo hiệu ứng hiển thị độc đáo cho phần mở đầu của nhân vật. Nội dung này chỉ dùng để hiển thị và không được AI đọc.">${escapeHtml(s.htmlContent)}</textarea>
-          <div class="cr-char-count font-mono-num" id="cr-count-html">${s.htmlContent.length}/25000</div>
-        </div>
-
-        <div class="cr-field-block">
-          <span class="field-label-sm no-margin">Xem trước HTML Sandbox</span>
-          <iframe
-            id="cr-html-preview-iframe"
-            class="html-sandbox-frame"
-            sandbox="allow-scripts"
-            srcdoc="${escapeAttr(s.htmlContent)}"
-            title="Xem trước HTML Sandbox"
-          ></iframe>
-        </div>
-      `;
+      return renderTemplate(secDecoratorTemplate, {
+        guideActiveClass: this.showHtmlGuide ? "is-active" : "",
+        bookOpenIcon: iconSvg("bookOpen", 16),
+        presetsActiveClass: this.showHtmlPresets ? "is-active" : "",
+        wandIcon: iconSvg("wand2", 16),
+        guideHtml: this.showHtmlGuide
+          ? `<div class="subtle-box stack-2"><strong class="admin-item-title-sm">Hướng dẫn Trang trí mã HTML</strong><p class="text-body-sm no-margin">Mã HTML chạy trong khung <code>iframe sandbox</code> riêng tư ở đầu cuộc trò chuyện. Bạn có thể dùng CSS và JavaScript nhẹ để tạo hiệu ứng thời tiết, thiệp chúc mừng hoặc bảng trạng thái tương tác.</p></div>`
+          : "",
+        presetsHtml: this.showHtmlPresets
+          ? `<div class="subtle-box stack-2"><strong class="admin-item-title-sm">Chọn nhanh mẫu trang trí</strong><div class="row-wrap">${HTML_DECOR_PRESETS.map((p) => `<button type="button" class="btn btn-outline btn-sm" data-cr-htmlpreset="${escapeAttr(p.id)}">${escapeHtml(p.name)}</button>`).join("")}</div></div>`
+          : "",
+        htmlContent: escapeHtml(s.htmlContent),
+        htmlContentLen: String(s.htmlContent.length),
+        htmlContentAttr: escapeAttr(s.htmlContent)
+      });
     }
 
     if (secId === "opening") {
-      return `
-        <div class="cr-field-block">
-          <label class="cr-field-label" for="cr-backstory">Tiểu sử / Bối cảnh</label>
-          <textarea id="cr-backstory" class="textarea-field textarea-sm" maxlength="1000" placeholder="Thiết lập bối cảnh hoặc câu chuyện hiện tại để tạo không khí cho cuộc đối thoại. Chỉ rõ thời gian, địa điểm và cảm xúc.">${escapeHtml(s.backstory)}</textarea>
-          <div class="cr-char-count font-mono-num" id="cr-count-backstory">${s.backstory.length}/1000</div>
-        </div>
-
-        <div class="cr-field-block">
-          <label class="cr-field-label" for="cr-greeting">Tin nhắn đầu tiên <span class="cr-req-star">*</span></label>
-          <textarea id="cr-greeting" class="textarea-field textarea-sm" maxlength="2000" placeholder="Nói dòng đầu tiên theo nhân vật, thể hiện giọng nói độc đáo của họ.">${escapeHtml(s.greeting)}</textarea>
-          <div class="cr-snippet-row">
-            <button type="button" class="cr-snippet-btn" data-cr-snippet="*action*">*action*</button>
-            <button type="button" class="cr-snippet-btn" data-cr-snippet="{{user}}">{{user}}</button>
-            <button type="button" class="cr-snippet-btn" data-cr-snippet="{{char}}">{{char}}</button>
-          </div>
-          <div class="cr-char-count font-mono-num" id="cr-count-greeting">${s.greeting.length}/2000</div>
-        </div>
-
-        <div class="cr-field-block">
-          <span class="cr-field-label">Trạng thái</span>
-          <div class="cr-status-card">
-            <div class="row-between">
-              <span class="switch-label">↑ Trước tin nhắn</span>
-              <button type="button" class="chat-toggle-switch ${s.statusBeforeOn ? "is-on" : ""}" data-cr-toggle-flag="statusBeforeOn" aria-pressed="${s.statusBeforeOn ? "true" : "false"}"></button>
-            </div>
-            <textarea id="cr-status-before" class="textarea-field textarea-xs" placeholder="Ngày: YYYY/MM/DD&#10;Suy nghĩ bên trong: ...&#10;Trang phục: ...">${escapeHtml(s.statusBeforeText)}</textarea>
-          </div>
-
-          <div class="cr-status-card">
-            <div class="row-between">
-              <span class="switch-label">↓ Sau tin nhắn</span>
-              <button type="button" class="chat-toggle-switch ${s.statusAfterOn ? "is-on" : ""}" data-cr-toggle-flag="statusAfterOn" aria-pressed="${s.statusAfterOn ? "true" : "false"}"></button>
-            </div>
-            <textarea id="cr-status-after" class="textarea-field textarea-xs" placeholder="Ngày: YYYY/MM/DD&#10;Suy nghĩ bên trong: ...&#10;Trang phục: ...">${escapeHtml(s.statusAfterText)}</textarea>
-          </div>
-        </div>
-      `;
+      return renderTemplate(secOpeningTemplate, {
+        backstory: escapeHtml(s.backstory),
+        backstoryLen: String(s.backstory.length),
+        greeting: escapeHtml(s.greeting),
+        greetingLen: String(s.greeting.length),
+        user: "{{user}}",
+        userToken: "{{user}}",
+        char: "{{char}}",
+        charToken: "{{char}}",
+        beforeOnClass: s.statusBeforeOn ? "is-on" : "",
+        beforePressed: s.statusBeforeOn ? "true" : "false",
+        statusBeforeText: escapeHtml(s.statusBeforeText),
+        afterOnClass: s.statusAfterOn ? "is-on" : "",
+        afterPressed: s.statusAfterOn ? "true" : "false",
+        statusAfterText: escapeHtml(s.statusAfterText)
+      });
     }
 
     // advanced
-    return `
-      <div class="cr-field-block">
-        <label class="cr-field-label" for="cr-cat">Danh mục nhân vật</label>
-        <select id="cr-cat" class="select-field">
-          ${CATEGORIES.map((cat) => `<option value="${escapeAttr(cat)}" ${s.category === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`).join("")}
-        </select>
-      </div>
-
-      <div class="cr-field-block">
-        <span class="cr-field-label">Cài đặt quyền riêng tư <span class="cr-req-star">*</span></span>
-        <div class="cr-decorator-actions">
-          <button type="button" class="cr-choice-pill ${s.isPublic ? "is-selected" : ""}" data-cr-privacy="public">Công khai</button>
-          <button type="button" class="cr-choice-pill ${!s.isPublic ? "is-selected" : ""}" data-cr-privacy="private">Riêng tư</button>
-        </div>
-        <p class="cr-privacy-note">Khi nhân vật được đặt ở chế độ công khai, nhân vật đó sẽ hiển thị và mọi người đều có thể trò chuyện. Nếu bạn đặt riêng tư, chỉ mình bạn có thể nhìn thấy.</p>
-        <div class="switch-row">
-          <span class="switch-label">Chỉ hiển thị qua liên kết chia sẻ</span>
-          <button type="button" class="chat-toggle-switch ${s.shareLinkOnly ? "is-on" : ""}" data-cr-toggle-flag="shareLinkOnly" aria-pressed="${s.shareLinkOnly ? "true" : "false"}"></button>
-        </div>
-      </div>
-
-      <div class="cr-field-block">
-        <span class="cr-field-label">Cài đặt gốc <span class="cr-req-star">*</span></span>
-        <div class="cr-radio-group">
-          ${[
-            { id: "original", label: "Nguyên bản" },
-            { id: "semi", label: "Phần nguyên bản" },
-            { id: "derivative", label: "Tác phẩm phái sinh" }
-          ].map((opt) => `
-            <label class="cr-radio-row">
-              <input type="radio" name="cr-origin" value="${opt.id}" ${s.originType === opt.id ? "checked" : ""} />
-              <span>${opt.label}</span>
-            </label>
-          `).join("")}
-        </div>
-      </div>
-
-      <div class="cr-field-block">
-        <span class="cr-field-label">Cài đặt giới hạn độ tuổi <span class="cr-req-star">*</span></span>
-        <div class="cr-decorator-actions">
-          <button type="button" class="cr-choice-pill ${s.ageLimit === "all" ? "is-selected" : ""}" data-cr-agelimit="all">Mọi lứa tuổi</button>
-          <button type="button" class="cr-choice-pill ${s.ageLimit === "adult" ? "is-selected" : ""}" data-cr-agelimit="adult">Chỉ dành cho người lớn</button>
-        </div>
-      </div>
-
-      <div class="cr-field-block">
-        <div class="switch-row">
-          <span class="switch-label">Thông báo cho người theo dõi của tôi</span>
-          <button type="button" class="chat-toggle-switch ${s.notifyFollowers ? "is-on" : ""}" data-cr-toggle-flag="notifyFollowers" aria-pressed="${s.notifyFollowers ? "true" : "false"}"></button>
-        </div>
-        <div class="switch-row">
-          <span class="switch-label">Khu vực bình luận nhân vật</span>
-          <button type="button" class="chat-toggle-switch ${s.allowComments ? "is-on" : ""}" data-cr-toggle-flag="allowComments" aria-pressed="${s.allowComments ? "true" : "false"}"></button>
-        </div>
-        <div class="switch-row">
-          <span class="switch-label">Bảng xếp hạng ủng hộ</span>
-          <button type="button" class="chat-toggle-switch ${s.showLeaderboard ? "is-on" : ""}" data-cr-toggle-flag="showLeaderboard" aria-pressed="${s.showLeaderboard ? "true" : "false"}"></button>
-        </div>
-        <div class="switch-row">
-          <span class="switch-label">Hình mờ trên ảnh nhân vật</span>
-          <button type="button" class="chat-toggle-switch ${s.watermark ? "is-on" : ""}" data-cr-toggle-flag="watermark" aria-pressed="${s.watermark ? "true" : "false"}"></button>
-        </div>
-      </div>
-    `;
+    return renderTemplate(secAdvancedTemplate, {
+      categoriesHtml: CATEGORIES.map((cat) => `<option value="${escapeAttr(cat)}" ${s.category === cat ? "selected" : ""}>${escapeHtml(cat)}</option>`).join(""),
+      publicSelected: s.isPublic ? "is-selected" : "",
+      privateSelected: !s.isPublic ? "is-selected" : "",
+      shareLinkOnClass: s.shareLinkOnly ? "is-on" : "",
+      shareLinkPressed: s.shareLinkOnly ? "true" : "false",
+      originRadiosHtml: [
+        { id: "original", label: "Nguyên bản" },
+        { id: "semi", label: "Phần nguyên bản" },
+        { id: "derivative", label: "Tác phẩm phái sinh" }
+      ].map((opt) => `<label class="cr-radio-row"><input type="radio" name="cr-origin" value="${opt.id}" ${s.originType === opt.id ? "checked" : ""} /><span>${opt.label}</span></label>`).join(""),
+      ageAllSelected: s.ageLimit === "all" ? "is-selected" : "",
+      ageAdultSelected: s.ageLimit === "adult" ? "is-selected" : "",
+      notifyOnClass: s.notifyFollowers ? "is-on" : "",
+      notifyPressed: s.notifyFollowers ? "true" : "false",
+      commentsOnClass: s.allowComments ? "is-on" : "",
+      commentsPressed: s.allowComments ? "true" : "false",
+      leaderboardOnClass: s.showLeaderboard ? "is-on" : "",
+      leaderboardPressed: s.showLeaderboard ? "true" : "false",
+      watermarkOnClass: s.watermark ? "is-on" : "",
+      watermarkPressed: s.watermark ? "true" : "false"
+    });
   }
 
   buildSectionsHtml() {
@@ -559,93 +325,40 @@ class CreateCharacterPage {
       .replace(/\{\{user\}\}/gi, creatorName);
 
     if (this.previewMode === "menu") {
-      return `
-        <div class="cr-preview-backdrop" data-cr-action="close-preview">
-          <div class="cr-preview-sheet" data-cr-stop="1">
-            <div class="row-between">
-              <strong class="admin-section-title">Chế độ xem trước</strong>
-              <button type="button" class="icon-btn" data-cr-action="close-preview" aria-label="Đóng">${iconSvg("x", 18)}</button>
-            </div>
-            <button type="button" class="cr-sheet-option" data-cr-preview="character">
-              <span>${iconSvg("fileText", 20)}</span>
-              <div class="stack-1">
-                <strong>Xem trước nhân vật</strong>
-                <span class="text-sm-muted">Hỗ trợ xem trước avatar, slogan, thẻ và thông tin công khai</span>
-              </div>
-            </button>
-            <button type="button" class="cr-sheet-option" data-cr-preview="chat">
-              <span>${iconSvg("messageCircle", 20)}</span>
-              <div class="stack-1">
-                <strong>Xem trước chat</strong>
-                <span class="text-sm-muted">Hỗ trợ xem trước thanh thân thiết, khung HTML và câu mở đầu</span>
-              </div>
-            </button>
-          </div>
-        </div>
-      `;
+      return renderTemplate(previewMenuTemplate, {
+        closeIcon: iconSvg("x", 18),
+        fileTextIcon: iconSvg("fileText", 20),
+        messageIcon: iconSvg("messageCircle", 20)
+      });
     }
 
     if (this.previewMode === "character") {
-      return `
-        <div class="cr-preview-backdrop is-center" data-cr-action="close-preview">
-          <div class="cr-preview-screen" data-cr-stop="1">
-            <div class="chat-subview-head">
-              <button type="button" class="chat-icon-btn" data-cr-action="close-preview" aria-label="Đóng">${iconSvg("chevronLeft", 19)}</button>
-              <h3 class="chat-subview-title font-display">Xem trước nhân vật</h3>
-              <button type="button" class="btn btn-ghost btn-sm" data-cr-preview="chat">⇄ Trò chuyện</button>
-            </div>
-            <div class="cr-preview-hero">
-              ${avatarSrc ? `<img src="${escapeAttr(avatarSrc)}" alt="${escapeAttr(displayName)}" referrerpolicy="no-referrer" />` : ""}
-            </div>
-            <div class="chat-subview-body">
-              <h2 class="profile-display-name">${escapeHtml(displayName)}</h2>
-              <p class="profile-meta">@ ${escapeHtml(creatorName)} · ${escapeHtml(s.gender)}${s.age ? ` · ${escapeHtml(s.age)}` : ""}</p>
-              ${s.slogan ? `<p class="cd-greeting-text">${escapeHtml(s.slogan)}</p>` : ""}
-              <div class="cr-tags-wrap">
-                ${s.tags.map((t) => `<span class="tag-chip tag-chip-muted">#${escapeHtml(t)}</span>`).join("")}
-              </div>
-              <div class="subtle-box stack-2">
-                <strong class="admin-item-title-sm">Thông tin công khai</strong>
-                <p class="text-body-sm no-margin">${escapeHtml(s.publicInfo.trim() || "Chưa có mô tả công khai.")}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
+      return renderTemplate(previewCharacterTemplate, {
+        backIcon: iconSvg("chevronLeft", 19),
+        heroImgHtml: avatarSrc ? `<img src="${escapeAttr(avatarSrc)}" alt="${escapeAttr(displayName)}" referrerpolicy="no-referrer" />` : "",
+        displayName: escapeHtml(displayName),
+        creatorName: escapeHtml(creatorName),
+        gender: escapeHtml(s.gender),
+        ageSuffix: s.age ? ` · ${escapeHtml(s.age)}` : "",
+        sloganHtml: s.slogan ? `<p class="cd-greeting-text">${escapeHtml(s.slogan)}</p>` : "",
+        tagsHtml: s.tags.map((t) => `<span class="tag-chip tag-chip-muted">#${escapeHtml(t)}</span>`).join(""),
+        publicInfoText: escapeHtml(s.publicInfo.trim() || "Chưa có mô tả công khai.")
+      });
     }
 
     // previewMode === 'chat'
-    return `
-      <div class="cr-preview-backdrop is-center" data-cr-action="close-preview">
-        <div class="cr-preview-screen" data-cr-stop="1">
-          <div class="chat-subview-head">
-            <button type="button" class="chat-icon-btn" data-cr-action="close-preview" aria-label="Đóng">${iconSvg("chevronLeft", 19)}</button>
-            <h3 class="chat-subview-title font-display">Xem trước chat</h3>
-            <button type="button" class="btn btn-ghost btn-sm" data-cr-preview="character">⇄ Nhân vật</button>
-          </div>
-          <div class="chat-affinity-bar">
-            <span class="affinity-rank-label"><span>🙂</span><span>Đã biết</span></span>
-            <span class="affinity-track"><span class="affinity-fill" style="width:6%"><span class="affinity-fill-heart">🩷</span></span></span>
-            <span class="affinity-score-text font-mono-num">0/20</span>
-          </div>
-          <div class="chat-messages ${s.chatBgId === "bg_cloud" ? "bg-cloud" : s.chatBgId === "bg_mint_garden" ? "bg-mint" : ""}">
-            ${s.charType === "html" ? `
-              <iframe class="html-sandbox-frame" sandbox="allow-scripts" srcdoc="${escapeAttr(s.htmlContent)}" title="HTML Preview"></iframe>
-            ` : ""}
-            ${s.backstory ? `<div class="msg-row is-system"><div class="msg-bubble system">${escapeHtml(s.backstory)}</div></div>` : ""}
-            <div class="msg-row is-character">
-              <span class="chat-avatar-xs">${avatarSrc ? `<img src="${escapeAttr(avatarSrc)}" alt="" class="img-cover-full" />` : escapeHtml(displayName[0] || "M")}</span>
-              <div class="msg-bubble character"><div class="msg-rich-card"><p class="msg-para">${escapeHtml(interpolatedGreeting)}</p></div></div>
-            </div>
-          </div>
-          <div class="chat-composer">
-            <button type="button" class="chat-plus-btn" disabled>${iconSvg("plus", 17)}</button>
-            <div class="chat-input-pill"><input class="chat-composer-input" placeholder="Xem trước khung nhập..." readonly /></div>
-            <button type="button" class="btn btn-primary chat-send-btn" disabled>${iconSvg("send", 16)}</button>
-          </div>
-        </div>
-      </div>
-    `;
+    return renderTemplate(previewChatTemplate, {
+      backIcon: iconSvg("chevronLeft", 19),
+      bgClass: s.chatBgId === "bg_cloud" ? "bg-cloud" : s.chatBgId === "bg_mint_garden" ? "bg-mint" : "",
+      htmlFrameHtml: s.charType === "html"
+        ? `<iframe class="html-sandbox-frame" sandbox="allow-scripts" srcdoc="${escapeAttr(s.htmlContent)}" title="HTML Preview"></iframe>`
+        : "",
+      backstoryHtml: s.backstory ? `<div class="msg-row is-system"><div class="msg-bubble system">${escapeHtml(s.backstory)}</div></div>` : "",
+      avatarHtml: avatarSrc ? `<img src="${escapeAttr(avatarSrc)}" alt="" class="img-cover-full" />` : escapeHtml(displayName[0] || "M"),
+      greetingText: escapeHtml(interpolatedGreeting),
+      plusIcon: iconSvg("plus", 17),
+      sendIcon: iconSvg("send", 16)
+    });
   }
 
   refreshView(container, onlyTarget = "all") {

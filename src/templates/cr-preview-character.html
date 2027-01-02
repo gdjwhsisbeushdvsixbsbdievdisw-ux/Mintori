@@ -1,0 +1,24 @@
+<div class="cr-preview-backdrop is-center" data-cr-action="close-preview">
+  <div class="cr-preview-screen" data-cr-stop="1">
+    <div class="chat-subview-head">
+      <button type="button" class="chat-icon-btn" data-cr-action="close-preview" aria-label="Đóng">{{backIcon}}</button>
+      <h3 class="chat-subview-title font-display">Xem trước nhân vật</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-cr-preview="chat">⇄ Trò chuyện</button>
+    </div>
+    <div class="cr-preview-hero">
+      {{heroImgHtml}}
+    </div>
+    <div class="chat-subview-body">
+      <h2 class="profile-display-name">{{displayName}}</h2>
+      <p class="profile-meta">@ {{creatorName}} · {{gender}}{{ageSuffix}}</p>
+      {{sloganHtml}}
+      <div class="cr-tags-wrap">
+        {{tagsHtml}}
+      </div>
+      <div class="subtle-box stack-2">
+        <strong class="admin-item-title-sm">Thông tin công khai</strong>
+        <p class="text-body-sm no-margin">{{publicInfoText}}</p>
+      </div>
+    </div>
+  </div>
+</div>

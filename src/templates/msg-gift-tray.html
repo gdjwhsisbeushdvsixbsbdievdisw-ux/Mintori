@@ -1,0 +1,16 @@
+<div class="chat-gift-tray stack-2">
+  <div class="row-between">
+    <span class="field-label-sm no-margin">Chọn quà tặng nhân vật</span>
+    <div class="row-wrap">
+      <button type="button" class="btn btn-ghost btn-sm" data-msg-action="wallet">
+        {{diamondIcon}} {{diamonds}} · {{goldIcon}} {{gold}}
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" data-msg-action="toggle-gift" aria-label="Đóng khay quà">
+        {{closeIcon}}
+      </button>
+    </div>
+  </div>
+  <div class="grid-2">
+    {{giftsHtml}}
+  </div>
+</div>

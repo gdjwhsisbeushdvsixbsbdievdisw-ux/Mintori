@@ -6,6 +6,14 @@ import { ensureInitialConversation } from "../services/dataRepository";
 import { safeReadStorage, safeWriteStorage } from "../services/storageService";
 import messagesTemplate from "../templates/messages-page.html?raw";
 import messagesEmptyTemplate from "../templates/messages-empty.html?raw";
+import msgHeaderTemplate from "../templates/msg-header.html?raw";
+import msgToolsDrawerTemplate from "../templates/msg-tools-drawer.html?raw";
+import msgGiftTrayTemplate from "../templates/msg-gift-tray.html?raw";
+import msgAffinityTemplate from "../templates/msg-subview-affinity.html?raw";
+import msgModelsTemplate from "../templates/msg-subview-models.html?raw";
+import msgSettingsTemplate from "../templates/msg-subview-settings.html?raw";
+import msgMemoryTemplate from "../templates/msg-subview-memory.html?raw";
+import msgHistoryTemplate from "../templates/msg-subview-history.html?raw";
 
 const CHAT_PREFS_STORAGE_KEY = "mintori_chat_prefs_v1";
 
@@ -319,37 +327,17 @@ class MessagesPage {
     const activeImg = sanitizeUrl(activeChar.avatarUrl);
     const shortName = activeChar.name.split("—")[0].trim();
     const activeModel = getModelById(this.prefs.modelPreset);
-    return `
-      <div class="chat-active-meta">
-        <button type="button" class="chat-icon-btn" data-msg-action="back" title="Danh sách trò chuyện" aria-label="Quay lại danh sách trò chuyện">
-          ${iconSvg("chevronLeft", 18)}
-        </button>
-        <span class="chat-avatar-sm">${this.renderAvatarInner(activeChar.name, activeImg)}</span>
-        <div class="min-w-0">
-          <div class="chat-active-name">${escapeHtml(shortName)}</div>
-          <div class="chat-active-sub">${escapeHtml(activeChar.category)}</div>
-        </div>
-      </div>
-      <div class="chat-header-actions">
-        <button type="button" class="chat-model-pill" data-msg-subview="models" title="Đổi mô hình & phong cách chat">
-          <span>${escapeHtml(activeModel.badge)}</span>
-        </button>
-        <button
-          type="button"
-          class="chat-icon-btn ${this.showHtmlPanel ? "is-active" : ""}"
-          data-msg-action="toggle-html"
-          title="${activeChar.type === "html" ? "Mở thẻ HTML" : "Hồ sơ nhân vật"}"
-          aria-label="Điện thoại / Hồ sơ"
-        >${iconSvg("smartphone", 17)}</button>
-        <button
-          type="button"
-          class="chat-icon-btn"
-          data-msg-subview="settings"
-          title="Cài đặt trò chuyện"
-          aria-label="Cài đặt trò chuyện"
-        >${iconSvg("moreVertical", 18)}</button>
-      </div>
-    `;
+    return renderTemplate(msgHeaderTemplate, {
+      backIcon: iconSvg("chevronLeft", 18),
+      avatarHtml: this.renderAvatarInner(activeChar.name, activeImg),
+      shortName: escapeHtml(shortName),
+      category: escapeHtml(activeChar.category),
+      modelBadge: escapeHtml(activeModel.badge),
+      htmlActiveClass: this.showHtmlPanel ? "is-active" : "",
+      htmlBtnTitle: activeChar.type === "html" ? "Mở thẻ HTML" : "Hồ sơ nhân vật",
+      smartphoneIcon: iconSvg("smartphone", 17),
+      moreIcon: iconSvg("moreVertical", 18)
+    });
   }
 
   buildAffinityBarHtml(activeChar, thread) {
@@ -473,35 +461,17 @@ class MessagesPage {
   buildGiftTrayHtml(props) {
     if (!this.showGiftTray) return "";
     const giftCatalog = this.getGiftCatalog();
-    return `
-      <div class="chat-gift-tray stack-2">
-        <div class="row-between">
-          <span class="field-label-sm no-margin">Chọn quà tặng nhân vật</span>
-          <div class="row-wrap">
-            <button type="button" class="btn btn-ghost btn-sm" data-msg-action="wallet">
-              ${diamondIconSvg(13)} ${props.wallet.diamonds} · ${goldCoinIconSvg(13)} ${props.wallet.gold}
-            </button>
-            <button type="button" class="btn btn-ghost btn-sm" data-msg-action="toggle-gift" aria-label="Đóng khay quà">
-              ${iconSvg("x", 14)}
-            </button>
-          </div>
-        </div>
-        <div class="grid-2">
-          ${giftCatalog.map((g) => {
-            const owned = props.giftCounts[g.id] ?? 0;
-            return `
-              <button type="button" class="choice-card gift-choice-btn" data-msg-gift="${escapeAttr(g.id)}">
-                <div>
-                  <div class="gift-choice-name">${escapeHtml(g.name)}</div>
-                  <div class="gift-choice-sub">${owned > 0 ? `Có sẵn: ${owned}` : `${g.price} ${g.currency === "diamonds" ? "Kim Cương" : "Vàng"}`}</div>
-                </div>
-                ${g.currency === "diamonds" ? diamondIconSvg(15) : goldCoinIconSvg(15)}
-              </button>
-            `;
-          }).join("")}
-        </div>
-      </div>
-    `;
+    return renderTemplate(msgGiftTrayTemplate, {
+      diamondIcon: diamondIconSvg(13),
+      diamonds: String(props.wallet.diamonds),
+      goldIcon: goldCoinIconSvg(13),
+      gold: String(props.wallet.gold),
+      closeIcon: iconSvg("x", 14),
+      giftsHtml: giftCatalog.map((g) => {
+        const owned = props.giftCounts[g.id] ?? 0;
+        return `<button type="button" class="choice-card gift-choice-btn" data-msg-gift="${escapeAttr(g.id)}"><div><div class="gift-choice-name">${escapeHtml(g.name)}</div><div class="gift-choice-sub">${owned > 0 ? `Có sẵn: ${owned}` : `${g.price} ${g.currency === "diamonds" ? "Kim Cương" : "Vàng"}`}</div></div>${g.currency === "diamonds" ? diamondIconSvg(15) : goldCoinIconSvg(15)}</button>`;
+      }).join("")
+    });
   }
 
   buildStartersHtml(activeChar, thread) {
@@ -518,44 +488,21 @@ class MessagesPage {
   buildToolsDrawerHtml(props, activeChar) {
     if (!this.showToolsDrawer) return "";
     const isFav = (props.favoriteIds ?? []).includes(activeChar.id);
-    return `
-      <div class="chat-tools-drawer">
-        <div class="chat-tools-grid">
-          <button type="button" class="chat-tool-tile" data-msg-subview="memory">
-            <span class="chat-tool-icon">${iconSvg("bookOpen", 19)}</span>
-            <span class="chat-tool-label">Nhật ký</span>
-          </button>
-          <button type="button" class="chat-tool-tile ${this.showHtmlPanel ? "is-active" : ""}" data-msg-action="toggle-html">
-            <span class="chat-tool-icon">${iconSvg("smartphone", 19)}</span>
-            <span class="chat-tool-label">Điện thoại</span>
-          </button>
-          <button type="button" class="chat-tool-tile" data-msg-subview="memory">
-            <span class="chat-tool-icon">${iconSvg("lightbulb", 19)}</span>
-            <span class="chat-tool-label">Bộ nhớ</span>
-          </button>
-          <button type="button" class="chat-tool-tile" data-msg-subview="history">
-            <span class="chat-tool-icon">${iconSvg("fileText", 19)}</span>
-            <span class="chat-tool-label">Tóm tắt</span>
-          </button>
-          <button type="button" class="chat-tool-tile ${this.prefs.includeThoughts ? "is-active" : ""}" data-msg-action="toggle-thoughts">
-            <span class="chat-tool-icon">${iconSvg("thoughtCloud", 19)}</span>
-            <span class="chat-tool-label">Suy nghĩ bên trong</span>
-          </button>
-          <button type="button" class="chat-tool-tile ${this.showGiftTray ? "is-active" : ""}" data-msg-action="toggle-gift">
-            <span class="chat-tool-icon">${iconSvg("gift", 19)}</span>
-            <span class="chat-tool-label">Quà tặng</span>
-          </button>
-          <button type="button" class="chat-tool-tile" data-msg-subview="history">
-            <span class="chat-tool-icon">${iconSvg("history", 19)}</span>
-            <span class="chat-tool-label">Lịch sử trò chuyện</span>
-          </button>
-          <button type="button" class="chat-tool-tile ${isFav ? "is-active" : ""}" data-msg-action="toggle-fav">
-            <span class="chat-tool-icon">${iconSvg("star", 19, isFav)}</span>
-            <span class="chat-tool-label">${isFav ? "Đã yêu thích" : "Yêu thích"}</span>
-          </button>
-        </div>
-      </div>
-    `;
+    return renderTemplate(msgToolsDrawerTemplate, {
+      bookOpenIcon: iconSvg("bookOpen", 19),
+      htmlActiveClass: this.showHtmlPanel ? "is-active" : "",
+      smartphoneIcon: iconSvg("smartphone", 19),
+      lightbulbIcon: iconSvg("lightbulb", 19),
+      fileTextIcon: iconSvg("fileText", 19),
+      thoughtsActiveClass: this.prefs.includeThoughts ? "is-active" : "",
+      thoughtCloudIcon: iconSvg("thoughtCloud", 19),
+      giftActiveClass: this.showGiftTray ? "is-active" : "",
+      giftIcon: iconSvg("gift", 19),
+      historyIcon: iconSvg("history", 19),
+      favActiveClass: isFav ? "is-active" : "",
+      starIcon: iconSvg("star", 19, isFav),
+      favLabel: isFav ? "Đã yêu thích" : "Yêu thích"
+    });
   }
 
   buildErrorBannerHtml() {
@@ -583,28 +530,15 @@ class MessagesPage {
     if (this.subView === "affinity") {
       const score = this.getAffinityScore(activeChar.id, thread, activeChar);
       const { idx: currentIdx } = getAffinityInfo(score);
-      return `
-        <div class="chat-subview-head">
-          <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
-            ${iconSvg("chevronLeft", 19)}
-          </button>
-          <h3 class="chat-subview-title font-display">Mức độ thân thiết</h3>
-          <span class="affinity-score-text font-mono-num">${score} điểm</span>
-        </div>
-        <div class="chat-subview-body">
-          ${AFFINITY_TIERS.map((tier, idx) => {
-            const isCurrent = idx === currentIdx;
-            const isLocked = idx > currentIdx;
-            return `
-              <div class="affinity-tier-card ${isCurrent ? "is-current" : ""} ${isLocked ? "is-locked" : ""}">
-                <span>${tier.emoji} ${escapeHtml(tier.label)}</span>
-                <span class="affinity-tier-lock">${isLocked ? iconSvg("lock", 15) : ""}</span>
-                <span class="font-mono-num affinity-tier-range">${escapeHtml(tier.rangeLabel)}</span>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
+      return renderTemplate(msgAffinityTemplate, {
+        backIcon: iconSvg("chevronLeft", 19),
+        score: String(score),
+        tiersHtml: AFFINITY_TIERS.map((tier, idx) => {
+          const isCurrent = idx === currentIdx;
+          const isLocked = idx > currentIdx;
+          return `<div class="affinity-tier-card ${isCurrent ? "is-current" : ""} ${isLocked ? "is-locked" : ""}"><span>${tier.emoji} ${escapeHtml(tier.label)}</span><span class="affinity-tier-lock">${isLocked ? iconSvg("lock", 15) : ""}</span><span class="font-mono-num affinity-tier-range">${escapeHtml(tier.rangeLabel)}</span></div>`;
+        }).join("")
+      });
     }
 
     if (this.subView === "models") {
@@ -621,41 +555,14 @@ class MessagesPage {
         }
         g.items.push(m);
       }
-      return `
-        <div class="chat-subview-head">
-          <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
-            ${iconSvg("chevronLeft", 19)}
-          </button>
-          <div class="row-wrap">
-            <button type="button" class="filter-chip ${this.modelFilterTab === "recommended" ? "is-active" : ""}" data-msg-modeltab="recommended">Đề xuất</button>
-            <button type="button" class="filter-chip ${this.modelFilterTab === "all" ? "is-active" : ""}" data-msg-modeltab="all">Tất cả</button>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" data-msg-action="wallet">
-            ${diamondIconSvg(14)} ${props.wallet.diamonds}
-          </button>
-        </div>
-        <div class="chat-subview-body">
-          ${groups.map((g) => `
-            <div class="stack-2">
-              <div class="admin-subhead">${g.icon} ${escapeHtml(g.group)}</div>
-              ${g.items.map((m) => `
-                <button type="button" class="model-card ${selectedId === m.id ? "is-selected" : ""}" data-msg-pickmodel="${escapeAttr(m.id)}">
-                  <div class="row-between">
-                    <strong class="admin-section-title">${escapeHtml(m.name)}</strong>
-                    <span class="admin-meta-text font-mono-num">${iconSvg("users", 13)} ${escapeHtml(m.usersLabel)}</span>
-                  </div>
-                  <div class="model-tag-row">
-                    ${m.tags.map((t) => `<span class="model-tag-chip">${escapeHtml(t)}</span>`).join("")}
-                  </div>
-                </button>
-              `).join("")}
-            </div>
-          `).join("")}
-        </div>
-        <div class="chat-subview-footer">
-          <button type="button" class="btn-pink-cta" data-msg-action="apply-model">Bắt đầu trò chuyện</button>
-        </div>
-      `;
+      return renderTemplate(msgModelsTemplate, {
+        backIcon: iconSvg("chevronLeft", 19),
+        recActiveClass: this.modelFilterTab === "recommended" ? "is-active" : "",
+        allActiveClass: this.modelFilterTab === "all" ? "is-active" : "",
+        diamondIcon: diamondIconSvg(14),
+        diamonds: String(props.wallet.diamonds),
+        groupsHtml: groups.map((g) => `<div class="stack-2"><div class="admin-subhead">${g.icon} ${escapeHtml(g.group)}</div>${g.items.map((m) => `<button type="button" class="model-card ${selectedId === m.id ? "is-selected" : ""}" data-msg-pickmodel="${escapeAttr(m.id)}"><div class="row-between"><strong class="admin-section-title">${escapeHtml(m.name)}</strong><span class="admin-meta-text font-mono-num">${iconSvg("users", 13)} ${escapeHtml(m.usersLabel)}</span></div><div class="model-tag-row">${m.tags.map((t) => `<span class="model-tag-chip">${escapeHtml(t)}</span>`).join("")}</div></button>`).join("")}</div>`).join("")
+      });
     }
 
     if (this.subView === "settings") {
@@ -669,109 +576,35 @@ class MessagesPage {
             ? "Đêm Đầy Sao"
             : "Mặc định";
       const fsLabel = this.prefs.fontSize === "sm" ? "Nhỏ" : this.prefs.fontSize === "lg" ? "Lớn" : "Vừa";
-      return `
-        <div class="chat-subview-head">
-          <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
-            ${iconSvg("chevronLeft", 19)}
-          </button>
-          <h3 class="chat-subview-title font-display">Cài đặt Trò chuyện</h3>
-          <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Đóng">
-            ${iconSvg("x", 18)}
-          </button>
-        </div>
-        <div class="chat-subview-body">
-          <div class="subtle-box row-between">
-            <div class="row-wrap">
-              <span>${diamondIconSvg(16)} <strong class="font-mono-num">${props.wallet.diamonds}</strong></span>
-              <span class="sep-muted">|</span>
-              <span>${goldCoinIconSvg(16)} <strong class="font-mono-num">${props.wallet.gold}</strong></span>
-            </div>
-            <button type="button" class="btn btn-outline btn-sm" data-msg-action="wallet">Mở ví</button>
-          </div>
-
-          <div class="chat-settings-group">
-            <button type="button" class="chat-settings-row" data-msg-action="view-char">
-              <span>Xem Nhân vật (${escapeHtml(shortName)})</span>
-              <span class="chat-settings-val">${iconSvg("chevronRight", 15)}</span>
-            </button>
-          </div>
-
-          <div class="chat-settings-group">
-            <div class="chat-settings-row">
-              <span>Tên vai trò của bạn</span>
-              <input
-                id="chat-persona-input"
-                class="input-field input-compact select-auto"
-                value="${escapeAttr(persona)}"
-                placeholder="Tên xưng hô..."
-              />
-            </div>
-            <button type="button" class="chat-settings-row" data-msg-subview="models">
-              <span>Mô hình chat</span>
-              <span class="chat-settings-val">${escapeHtml(currentModel.badge)} ${iconSvg("chevronRight", 15)}</span>
-            </button>
-            <button type="button" class="chat-settings-row" data-msg-action="toggle-thoughts">
-              <span>Suy nghĩ bên trong (💭)</span>
-              <span class="chat-toggle-switch ${this.prefs.includeThoughts ? "is-on" : ""}"></span>
-            </button>
-            <button type="button" class="chat-settings-row" data-msg-action="toggle-intimacy">
-              <span>Chế độ Thân thiết</span>
-              <span class="chat-toggle-switch ${this.prefs.intimacyMode ? "is-on" : ""}"></span>
-            </button>
-          </div>
-
-          <div class="chat-settings-group">
-            <button type="button" class="chat-settings-row" data-msg-action="cycle-bg">
-              <span>Cài đặt hình nền trò chuyện</span>
-              <span class="chat-settings-val">${escapeHtml(bgLabel)} ${iconSvg("chevronRight", 15)}</span>
-            </button>
-            <button type="button" class="chat-settings-row" data-msg-action="cycle-font">
-              <span>Phông chữ khung chat</span>
-              <span class="chat-settings-val">${escapeHtml(fsLabel)} ${iconSvg("chevronRight", 15)}</span>
-            </button>
-            <button type="button" class="chat-settings-row" data-msg-subview="memory">
-              <span>Nhật ký &amp; Bộ nhớ ngữ cảnh</span>
-              <span class="chat-settings-val">${iconSvg("chevronRight", 15)}</span>
-            </button>
-          </div>
-
-          <div class="chat-settings-group">
-            <button type="button" class="chat-settings-row" data-msg-subview="history">
-              <span>Tìm kiếm &amp; Lịch sử trò chuyện</span>
-              <span class="chat-settings-val">${thread.length} tin ${iconSvg("chevronRight", 15)}</span>
-            </button>
-            <button type="button" class="chat-settings-row text-danger" data-msg-action="reset-chat">
-              <span>Bắt đầu Trò chuyện Mới</span>
-              <span class="chat-settings-val">${iconSvg("refreshCw", 15)}</span>
-            </button>
-          </div>
-        </div>
-      `;
+      return renderTemplate(msgSettingsTemplate, {
+        backIcon: iconSvg("chevronLeft", 19),
+        closeIcon: iconSvg("x", 18),
+        diamondIcon: diamondIconSvg(16),
+        diamonds: String(props.wallet.diamonds),
+        goldIcon: goldCoinIconSvg(16),
+        gold: String(props.wallet.gold),
+        shortName: escapeHtml(shortName),
+        chevronRightIcon: iconSvg("chevronRight", 15),
+        personaAttr: escapeAttr(persona),
+        modelBadge: escapeHtml(currentModel.badge),
+        thoughtsOnClass: this.prefs.includeThoughts ? "is-on" : "",
+        intimacyOnClass: this.prefs.intimacyMode ? "is-on" : "",
+        bgLabel: escapeHtml(bgLabel),
+        fsLabel: escapeHtml(fsLabel),
+        threadLen: String(thread.length),
+        refreshIcon: iconSvg("refreshCw", 15)
+      });
     }
 
     if (this.subView === "memory") {
       const memText = this.prefs.memoryByChar?.[activeChar.id] ?? "";
       const journalText = this.prefs.journalByChar?.[activeChar.id] ?? "";
-      return `
-        <div class="chat-subview-head">
-          <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
-            ${iconSvg("chevronLeft", 19)}
-          </button>
-          <h3 class="chat-subview-title font-display">Nhật ký &amp; Bộ nhớ (${escapeHtml(shortName)})</h3>
-          <span class="admin-meta-text">Tự động lưu</span>
-        </div>
-        <div class="chat-subview-body">
-          <div class="subtle-box stack-2">
-            <label class="field-label-sm no-margin" for="chat-memory-input">Bộ nhớ ngữ cảnh gửi kèm AI</label>
-            <p class="admin-meta-text no-margin">Ghi bối cảnh, mối quan hệ hoặc chi tiết bạn muốn ${escapeHtml(shortName)} luôn nhớ khi trả lời.</p>
-            <textarea id="chat-memory-input" class="textarea-field textarea-sm" placeholder="VD: Hôm nay là sinh nhật của nhân vật, hai người đang ở quán cà phê...">${escapeHtml(memText)}</textarea>
-          </div>
-          <div class="subtle-box stack-2">
-            <label class="field-label-sm no-margin" for="chat-journal-input">Nhật ký riêng của bạn</label>
-            <textarea id="chat-journal-input" class="textarea-field textarea-sm" placeholder="Ghi lại những khoảnh khắc đáng nhớ trong câu chuyện...">${escapeHtml(journalText)}</textarea>
-          </div>
-        </div>
-      `;
+      return renderTemplate(msgMemoryTemplate, {
+        backIcon: iconSvg("chevronLeft", 19),
+        shortName: escapeHtml(shortName),
+        memText: escapeHtml(memText),
+        journalText: escapeHtml(journalText)
+      });
     }
 
     // history subview
@@ -781,40 +614,17 @@ class MessagesPage {
       : thread;
     const totalUser = thread.filter((m) => m.sender === "user").length;
     const totalChar = thread.filter((m) => m.sender === "character").length;
-    return `
-      <div class="chat-subview-head">
-        <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
-          ${iconSvg("chevronLeft", 19)}
-        </button>
-        <h3 class="chat-subview-title font-display">Lịch sử &amp; Tóm tắt</h3>
-        <button type="button" class="btn btn-outline btn-sm" data-msg-action="reset-chat">Làm mới</button>
-      </div>
-      <div class="chat-subview-body">
-        <div class="subtle-box row-between flex-wrap-gap-sm">
-          <span class="text-body-sm">Tổng: <strong>${thread.length}</strong> dòng (${totalUser} bạn · ${totalChar} ${escapeHtml(shortName)})</span>
-        </div>
-        <input
-          id="chat-history-search"
-          type="search"
-          class="input-field input-compact"
-          placeholder="Tìm từ khóa trong cuộc trò chuyện..."
-          value="${escapeAttr(this.historySearchQuery)}"
-        />
-        <ul class="divider-list">
-          ${matched.length === 0
-            ? `<li class="admin-list-item empty-state-muted">Không có tin nhắn khớp từ khóa.</li>`
-            : matched.slice().reverse().map((m) => `
-                <li class="admin-list-item stack-1">
-                  <div class="row-between">
-                    <strong class="admin-item-title-sm">${m.sender === "user" ? "Bạn" : m.sender === "system" ? "Hệ thống" : escapeHtml(shortName)}</strong>
-                    <span class="admin-item-meta font-mono-num">${escapeHtml(m.createdAt)}</span>
-                  </div>
-                  <div class="text-body-sm">${escapeHtml(m.text.replace(/\[THOUGHT\][\s\S]*?\[\/THOUGHT\]/gi, "").slice(0, 220))}</div>
-                </li>
-              `).join("")}
-        </ul>
-      </div>
-    `;
+    return renderTemplate(msgHistoryTemplate, {
+      backIcon: iconSvg("chevronLeft", 19),
+      threadLen: String(thread.length),
+      totalUser: String(totalUser),
+      totalChar: String(totalChar),
+      shortName: escapeHtml(shortName),
+      searchAttr: escapeAttr(this.historySearchQuery),
+      listHtml: matched.length === 0
+        ? `<li class="admin-list-item empty-state-muted">Không có tin nhắn khớp từ khóa.</li>`
+        : matched.slice().reverse().map((m) => `<li class="admin-list-item stack-1"><div class="row-between"><strong class="admin-item-title-sm">${m.sender === "user" ? "Bạn" : m.sender === "system" ? "Hệ thống" : escapeHtml(shortName)}</strong><span class="admin-item-meta font-mono-num">${escapeHtml(m.createdAt)}</span></div><div class="text-body-sm">${escapeHtml(m.text.replace(/\[THOUGHT\][\s\S]*?\[\/THOUGHT\]/gi, "").slice(0, 220))}</div></li>`).join("")
+    });
   }
 
   syncComposer(container, activeChar) {

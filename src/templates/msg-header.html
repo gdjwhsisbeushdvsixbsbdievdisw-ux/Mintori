@@ -1,0 +1,29 @@
+<div class="chat-active-meta">
+  <button type="button" class="chat-icon-btn" data-msg-action="back" title="Danh sách trò chuyện" aria-label="Quay lại danh sách trò chuyện">
+    {{backIcon}}
+  </button>
+  <span class="chat-avatar-sm">{{avatarHtml}}</span>
+  <div class="min-w-0">
+    <div class="chat-active-name">{{shortName}}</div>
+    <div class="chat-active-sub">{{category}}</div>
+  </div>
+</div>
+<div class="chat-header-actions">
+  <button type="button" class="chat-model-pill" data-msg-subview="models" title="Đổi mô hình &amp; phong cách chat">
+    <span>{{modelBadge}}</span>
+  </button>
+  <button
+    type="button"
+    class="chat-icon-btn {{htmlActiveClass}}"
+    data-msg-action="toggle-html"
+    title="{{htmlBtnTitle}}"
+    aria-label="Điện thoại / Hồ sơ"
+  >{{smartphoneIcon}}</button>
+  <button
+    type="button"
+    class="chat-icon-btn"
+    data-msg-subview="settings"
+    title="Cài đặt trò chuyện"
+    aria-label="Cài đặt trò chuyện"
+  >{{moreIcon}}</button>
+</div>

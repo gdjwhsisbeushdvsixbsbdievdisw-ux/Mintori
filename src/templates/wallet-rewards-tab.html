@@ -1,0 +1,94 @@
+<div class="stack-4">
+  <section class="wv-vip-card">
+    <div class="wv-vip-ribbon">Thưởng hằng ngày</div>
+    <div class="wv-vip-head">
+      <h3 class="wv-vip-title font-display">Chuỗi Điểm danh 7 ngày</h3>
+      <p class="wv-vip-sub">Điểm danh mỗi ngày để nhận Vàng thưởng và tích lũy đặc quyền</p>
+    </div>
+    <div class="wv-days-grid">
+      {{daysHtml}}
+    </div>
+    {{checkInBtnHtml}}
+  </section>
+
+  <section class="stack-2">
+    <h3 class="wv-section-title">Nhiệm Vụ Hàng Ngày</h3>
+    <div class="wv-quest-card">
+      <div class="wv-quest-main">
+        <div class="row-between">
+          <strong class="wv-quest-title">Trò chuyện cùng nhân vật</strong>
+          <span class="wv-quest-progress font-mono-num">{{chatProgress}}/1</span>
+        </div>
+        <p class="wv-quest-desc">Gửi ít nhất 1 tin nhắn cho nhân vật yêu thích hôm nay.</p>
+        <div class="wv-quest-foot">
+          <span class="wv-reward-val font-mono-num">{{goldIcon}} 150</span>
+          {{chatActionHtml}}
+        </div>
+      </div>
+    </div>
+
+    <div class="wv-quest-card">
+      <div class="wv-quest-main">
+        <div class="row-between">
+          <strong class="wv-quest-title">Sáng tạo nhân vật mới</strong>
+          <span class="wv-quest-progress font-mono-num">{{createProgress}}/1</span>
+        </div>
+        <p class="wv-quest-desc">Tạo ít nhất 1 nhân vật riêng (Nhân vật thường hoặc HTML).</p>
+        <div class="wv-quest-foot">
+          <span class="wv-reward-val font-mono-num">{{goldIcon}} 300</span>
+          {{createActionHtml}}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stack-2">
+    <h3 class="wv-section-title">Nhiệm Vụ Đặc Biệt</h3>
+
+    <div class="wv-quest-card">
+      <div class="wv-quest-main">
+        <div class="row-between">
+          <strong class="wv-quest-title">Mời bạn bè</strong>
+          <span class="wv-quest-progress font-mono-num">{{inviteProgress}}/1</span>
+        </div>
+        <p class="wv-quest-desc">Chia sẻ mã mời của bạn hoặc nhập mã mời từ bạn bè để nhận Vàng thưởng.</p>
+        <div class="wv-quest-foot">
+          <span class="wv-reward-val font-mono-num">{{goldIcon}} 500</span>
+          <div class="row-wrap">
+            <button type="button" class="wv-code-btn font-mono-num" data-wallet-copy="{{myInviteCodeAttr}}" title="Sao chép mã mời">{{myInviteCode}} {{copyIcon}}</button>
+            {{inviteActionHtml}}
+          </div>
+        </div>
+        {{inviteFormHtml}}
+      </div>
+    </div>
+
+    <div class="wv-quest-card">
+      <div class="wv-quest-main">
+        <div class="row-between">
+          <strong class="wv-quest-title">Phần thưởng nhân vật được đề xuất</strong>
+          <span class="wv-quest-progress font-mono-num">{{recProgress}}/1</span>
+        </div>
+        <p class="wv-quest-desc">Gửi nhân vật chất lượng cao của bạn để được xét đề xuất cộng đồng.</p>
+        <div class="wv-quest-foot">
+          <span class="wv-reward-val font-mono-num">{{goldIcon}} 200</span>
+          <div class="row-wrap">
+            {{recActionHtml}}
+            <button type="button" class="wv-go-btn" data-wallet-view="recommend">Đi ›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wv-quest-card">
+      <div class="wv-quest-main">
+        <strong class="wv-quest-title">Chia sẻ để nhận thưởng</strong>
+        <p class="wv-quest-desc">Đăng bài về Mintori trên TikTok, Instagram hoặc Facebook để nhận thưởng theo lượt xem.</p>
+        <div class="wv-quest-foot">
+          <span class="wv-reward-val">{{diamondIcon}} Nhận tối đa 2.500 Kim Cương</span>
+          <button type="button" class="wv-go-btn" data-wallet-view="share">Đi ›</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

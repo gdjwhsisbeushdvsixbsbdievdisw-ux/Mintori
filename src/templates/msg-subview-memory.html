@@ -1,0 +1,18 @@
+<div class="chat-subview-head">
+  <button type="button" class="chat-icon-btn" data-msg-subview="chat" aria-label="Quay lại">
+    {{backIcon}}
+  </button>
+  <h3 class="chat-subview-title font-display">Nhật ký &amp; Bộ nhớ ({{shortName}})</h3>
+  <span class="admin-meta-text">Tự động lưu</span>
+</div>
+<div class="chat-subview-body">
+  <div class="subtle-box stack-2">
+    <label class="field-label-sm no-margin" for="chat-memory-input">Bộ nhớ ngữ cảnh gửi kèm AI</label>
+    <p class="admin-meta-text no-margin">Ghi bối cảnh, mối quan hệ hoặc chi tiết bạn muốn {{shortName}} luôn nhớ khi trả lời.</p>
+    <textarea id="chat-memory-input" class="textarea-field textarea-sm" placeholder="VD: Hôm nay là sinh nhật của nhân vật, hai người đang ở quán cà phê...">{{memText}}</textarea>
+  </div>
+  <div class="subtle-box stack-2">
+    <label class="field-label-sm no-margin" for="chat-journal-input">Nhật ký riêng của bạn</label>
+    <textarea id="chat-journal-input" class="textarea-field textarea-sm" placeholder="Ghi lại những khoảnh khắc đáng nhớ trong câu chuyện...">{{journalText}}</textarea>
+  </div>
+</div>

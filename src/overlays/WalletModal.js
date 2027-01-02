@@ -6,6 +6,15 @@ import { formatVipExpiry, isVipActive } from "../services/dataRepository";
 import { safeReadStorage, safeWriteStorage } from "../services/storageService";
 import { isModalDismissTarget, mountOrUpdateModalShell } from "./ModalShell";
 import walletTemplate from "../templates/wallet-modal.html?raw";
+import walletBalanceCardTemplate from "../templates/wallet-balance-card.html?raw";
+import walletShopTabTemplate from "../templates/wallet-shop-tab.html?raw";
+import walletRewardsTabTemplate from "../templates/wallet-rewards-tab.html?raw";
+import walletExchangeTabTemplate from "../templates/wallet-exchange-tab.html?raw";
+import walletHistoryViewTemplate from "../templates/wallet-history-view.html?raw";
+import walletRecommendViewTemplate from "../templates/wallet-recommend-view.html?raw";
+import walletShareViewTemplate from "../templates/wallet-share-view.html?raw";
+import walletCheckoutSheetTemplate from "../templates/wallet-checkout-sheet.html?raw";
+import walletPickerSheetTemplate from "../templates/wallet-picker-sheet.html?raw";
 
 const PREF_CURRENCY_KEY = "mintori_deduct_currency_v1";
 const SHARE_HISTORY_KEY = "mintori_share_submissions_v1";
@@ -148,58 +157,20 @@ class WalletModalController {
   buildBalanceCardHtml() {
     const { wallet } = this.props;
     const isGold = this.deductCurrency === "gold";
-    return `
-      <section class="wv-pink-card">
-        <div class="wv-pink-card-top">
-          <div class="wv-card-title-row">
-            <span>Số dư tài khoản</span>
-            <button type="button" class="wv-help-btn" data-wallet-action="toggle-tip" aria-label="Giải thích tiền tệ">
-              ${iconSvg("helpCircle", 15)}
-            </button>
-          </div>
-          <button type="button" class="wv-history-link" data-wallet-view="history">
-            <span>Lịch sử</span>
-            ${iconSvg("chevronRight", 14)}
-          </button>
-        </div>
-
-        ${this.showBalanceTip ? `
-          <div class="wv-tip-box">
-            <strong>Kim Cương</strong> dùng để kích hoạt VIP, đổi Vàng hoặc tặng quà cao cấp. <strong>Vàng</strong> nhận từ đổi Kim Cương và hoàn thành nhiệm vụ hằng ngày.
-          </div>
-        ` : ""}
-
-        <div class="wv-balance-grid">
-          <div class="wv-balance-col">
-            <div class="wv-balance-num-row font-mono-num">
-              <span>${escapeHtml(formatNumberVi(wallet.diamonds))}</span>
-              ${diamondIconSvg(20)}
-            </div>
-            <span class="wv-balance-sub">Kim Cương của tôi</span>
-          </div>
-          <div class="wv-balance-col">
-            <div class="wv-balance-num-row font-mono-num">
-              <span>${escapeHtml(formatNumberVi(wallet.gold))}</span>
-              ${goldCoinIconSvg(20)}
-            </div>
-            <span class="wv-balance-sub">Vàng của tôi</span>
-          </div>
-        </div>
-
-        <div class="wv-card-divider"></div>
-
-        <div class="wv-deduct-label-row">
-          <span>Phương thức trừ hiện tại</span>
-        </div>
-        <button type="button" class="wv-deduct-pill" data-wallet-action="toggle-deduct" title="Chạm để đổi phương thức ưu tiên">
-          <span class="wv-deduct-left">
-            ${isGold ? goldCoinIconSvg(18) : diamondIconSvg(18)}
-            <span>${isGold ? "Vàng (Mặc định)" : "Kim Cương"}</span>
-          </span>
-          <span class="wv-deduct-swap">${iconSvg("arrowRightLeft", 16)}</span>
-        </button>
-      </section>
-    `;
+    return renderTemplate(walletBalanceCardTemplate, {
+      helpIcon: iconSvg("helpCircle", 15),
+      chevronRightIcon: iconSvg("chevronRight", 14),
+      tipHtml: this.showBalanceTip
+        ? `<div class="wv-tip-box"><strong>Kim Cương</strong> dùng để kích hoạt VIP, đổi Vàng hoặc tặng quà cao cấp. <strong>Vàng</strong> nhận từ đổi Kim Cương và hoàn thành nhiệm vụ hằng ngày.</div>`
+        : "",
+      diamonds: escapeHtml(formatNumberVi(wallet.diamonds)),
+      diamondIcon: diamondIconSvg(20),
+      gold: escapeHtml(formatNumberVi(wallet.gold)),
+      goldIcon: goldCoinIconSvg(20),
+      deductIcon: isGold ? goldCoinIconSvg(18) : diamondIconSvg(18),
+      deductLabel: isGold ? "Vàng (Mặc định)" : "Kim Cương",
+      swapIcon: iconSvg("arrowRightLeft", 16)
+    });
   }
 
   buildShopTabHtml() {
@@ -210,84 +181,39 @@ class WalletModalController {
     const meta = VIP_SHOWCASE_META[plan.id] ?? VIP_SHOWCASE_META.monthly;
     const vipActive = isVipActive(this.props.vipExpiresAt);
 
-    return `
-      <div class="stack-4">
-        ${this.lastTopUpNote ? `<div class="alert alert-success">${escapeHtml(this.lastTopUpNote)}</div>` : ""}
-        ${this.vipFeedback ? `<div class="alert ${this.vipFeedback.ok ? "alert-success" : "alert-error"}">${escapeHtml(this.vipFeedback.text)}</div>` : ""}
-
-        <section class="wv-vip-card">
-          <div class="wv-vip-ribbon">${escapeHtml(meta.ribbon)}</div>
-          <div class="wv-vip-head">
-            <h3 class="wv-vip-title font-display">${escapeHtml(meta.headline)}</h3>
-            <p class="wv-vip-sub">${escapeHtml(meta.subtitle)}</p>
-            ${vipActive ? `<p class="wv-vip-active-note">VIP hiện tại còn hạn đến ${escapeHtml(formatVipExpiry(this.props.vipExpiresAt))}</p>` : ""}
-          </div>
-
-          <div class="wv-vip-stats">
-            <div class="wv-vip-stat">
-              <span class="wv-vip-stat-label">Mua để nhận</span>
-              <strong class="wv-vip-stat-val font-mono-num">${escapeHtml(formatNumberVi(plan.bonusGold))} ${goldCoinIconSvg(16)}</strong>
-            </div>
-            <div class="wv-vip-stat">
-              <span class="wv-vip-stat-label">Thời hạn đặc quyền</span>
-              <strong class="wv-vip-stat-val font-mono-num">${plan.durationDays} ngày</strong>
-            </div>
-          </div>
-
-          <button type="button" class="btn-pink-cta wv-vip-cta" data-wallet-vip-buy="${escapeAttr(plan.id)}">
-            ${diamondIconSvg(15)}
-            <span>Kích hoạt với ${escapeHtml(formatNumberVi(plan.priceDiamonds))} Kim Cương</span>
-          </button>
-
-          <div class="wv-perks-box">
-            <div class="wv-perks-divider"><span>Quyền lợi độc quyền</span></div>
-            <ul class="wv-perks-list">
-              ${plan.perks.map((perk) => `
-                <li class="wv-perk-item">
-                  <span class="wv-perk-check">${iconSvg("check", 12)}</span>
-                  <span>${escapeHtml(perk)}</span>
-                </li>
-              `).join("")}
-            </ul>
-          </div>
-        </section>
-
-        <div class="wv-pager">
-          <button type="button" class="wv-pager-arrow" data-wallet-vip-page="${Math.max(0, idx - 1)}" ${idx === 0 ? "disabled" : ""} aria-label="Gói trước">
-            ${iconSvg("chevronLeft", 15)}
-          </button>
-          ${plans.map((p, i) => `
-            <button type="button" class="wv-pager-num font-mono-num ${i === idx ? "is-active" : ""}" data-wallet-vip-page="${i}">${i + 1}</button>
-          `).join("")}
-          <button type="button" class="wv-pager-arrow" data-wallet-vip-page="${Math.min(plans.length - 1, idx + 1)}" ${idx === plans.length - 1 ? "disabled" : ""} aria-label="Gói tiếp">
-            ${iconSvg("chevronRight", 15)}
-          </button>
-        </div>
-
-        <section class="stack-2">
-          <div class="row-between">
-            <h3 class="wv-section-title">Mua Kim Cương</h3>
-            <button type="button" class="wv-link-btn" data-wallet-tab="exchange">Đổi 💎 sang 🪙 ›</button>
-          </div>
-          <div class="wv-pack-list">
-            ${packages.map((pkg) => `
-              <div class="wv-pack-row">
-                <div class="wv-pack-left">
-                  ${diamondIconSvg(19)}
-                  <div class="min-w-0">
-                    <div class="wv-pack-amount font-mono-num">${pkg.diamonds}${pkg.bonusDiamonds > 0 ? ` + ${pkg.bonusDiamonds}` : ""}</div>
-                    <div class="wv-pack-label">${escapeHtml(pkg.label)}</div>
-                  </div>
-                </div>
-                <button type="button" class="wv-price-pill font-mono-num" data-wallet-open-pack="${escapeAttr(pkg.id)}">
-                  ${escapeHtml(formatNumberVi(pkg.priceVnd))} đ
-                </button>
-              </div>
-            `).join("")}
-          </div>
-        </section>
-      </div>
-    `;
+    return renderTemplate(walletShopTabTemplate, {
+      topUpNoteHtml: this.lastTopUpNote ? `<div class="alert alert-success">${escapeHtml(this.lastTopUpNote)}</div>` : "",
+      vipFeedbackHtml: this.vipFeedback
+        ? `<div class="alert ${this.vipFeedback.ok ? "alert-success" : "alert-error"}">${escapeHtml(this.vipFeedback.text)}</div>`
+        : "",
+      ribbon: escapeHtml(meta.ribbon),
+      headline: escapeHtml(meta.headline),
+      subtitle: escapeHtml(meta.subtitle),
+      vipActiveNoteHtml: vipActive
+        ? `<p class="wv-vip-active-note">VIP hiện tại còn hạn đến ${escapeHtml(formatVipExpiry(this.props.vipExpiresAt))}</p>`
+        : "",
+      bonusGold: escapeHtml(formatNumberVi(plan.bonusGold)),
+      goldIconSm: goldCoinIconSvg(16),
+      durationDays: String(plan.durationDays),
+      planIdAttr: escapeAttr(plan.id),
+      diamondIconSm: diamondIconSvg(15),
+      priceDiamonds: escapeHtml(formatNumberVi(plan.priceDiamonds)),
+      perksHtml: plan.perks
+        .map((perk) => `<li class="wv-perk-item"><span class="wv-perk-check">${iconSvg("check", 12)}</span><span>${escapeHtml(perk)}</span></li>`)
+        .join(""),
+      prevIdx: String(Math.max(0, idx - 1)),
+      prevDisabled: idx === 0 ? "disabled" : "",
+      chevronLeftIcon: iconSvg("chevronLeft", 15),
+      pagerNumsHtml: plans
+        .map((_p, i) => `<button type="button" class="wv-pager-num font-mono-num ${i === idx ? "is-active" : ""}" data-wallet-vip-page="${i}">${i + 1}</button>`)
+        .join(""),
+      nextIdx: String(Math.min(plans.length - 1, idx + 1)),
+      nextDisabled: idx === plans.length - 1 ? "disabled" : "",
+      chevronRightIcon: iconSvg("chevronRight", 15),
+      packagesHtml: packages
+        .map((pkg) => `<div class="wv-pack-row"><div class="wv-pack-left">${diamondIconSvg(19)}<div class="min-w-0"><div class="wv-pack-amount font-mono-num">${pkg.diamonds}${pkg.bonusDiamonds > 0 ? ` + ${pkg.bonusDiamonds}` : ""}</div><div class="wv-pack-label">${escapeHtml(pkg.label)}</div></div></div><button type="button" class="wv-price-pill font-mono-num" data-wallet-open-pack="${escapeAttr(pkg.id)}">${escapeHtml(formatNumberVi(pkg.priceVnd))} đ</button></div>`)
+        .join("")
+    });
   }
 
   buildRewardsTabHtml() {
@@ -327,129 +253,44 @@ class WalletModalController {
     const recClaimed = claimed.has("q_weekly_recommend");
     const inviteClaimed = claimed.has("q_once_invite");
 
-    return `
-      <div class="stack-4">
-        <section class="wv-vip-card">
-          <div class="wv-vip-ribbon">Thưởng hằng ngày</div>
-          <div class="wv-vip-head">
-            <h3 class="wv-vip-title font-display">Chuỗi Điểm danh 7 ngày</h3>
-            <p class="wv-vip-sub">Điểm danh mỗi ngày để nhận Vàng thưởng và tích lũy đặc quyền</p>
-          </div>
-          <div class="wv-days-grid">
-            ${days.map((d, i) => `
-              <div class="wv-day-cell ${i === 0 ? (checkInClaimed ? "is-checked" : "is-today") : ""}">
-                <strong class="font-mono-num">${d.gold}</strong>
-                <span>${d.day}</span>
-              </div>
-            `).join("")}
-          </div>
-          ${checkInBtnHtml}
-        </section>
-
-        <section class="stack-2">
-          <h3 class="wv-section-title">Nhiệm Vụ Hàng Ngày</h3>
-          <div class="wv-quest-card">
-            <div class="wv-quest-main">
-              <div class="row-between">
-                <strong class="wv-quest-title">Trò chuyện cùng nhân vật</strong>
-                <span class="wv-quest-progress font-mono-num">${Math.min(q.dailyChatCount, 1)}/1</span>
-              </div>
-              <p class="wv-quest-desc">Gửi ít nhất 1 tin nhắn cho nhân vật yêu thích hôm nay.</p>
-              <div class="wv-quest-foot">
-                <span class="wv-reward-val font-mono-num">${goldCoinIconSvg(14)} 150</span>
-                ${chatClaimed
-                  ? `<span class="wv-done-text">Đã nhận ✓</span>`
-                  : chatDone
-                    ? `<button type="button" class="wv-go-btn is-ready" data-wallet-claim="q_daily_chat" data-wallet-claim-title="Trò chuyện cùng nhân vật" data-wallet-claim-gold="150">Nhận</button>`
-                    : `<button type="button" class="wv-go-btn" data-wallet-action="go-chat">Đi ›</button>`}
-              </div>
-            </div>
-          </div>
-
-          <div class="wv-quest-card">
-            <div class="wv-quest-main">
-              <div class="row-between">
-                <strong class="wv-quest-title">Sáng tạo nhân vật mới</strong>
-                <span class="wv-quest-progress font-mono-num">${Math.min(myCount, 1)}/1</span>
-              </div>
-              <p class="wv-quest-desc">Tạo ít nhất 1 nhân vật riêng (Nhân vật thường hoặc HTML).</p>
-              <div class="wv-quest-foot">
-                <span class="wv-reward-val font-mono-num">${goldCoinIconSvg(14)} 300</span>
-                ${createClaimed
-                  ? `<span class="wv-done-text">Đã nhận ✓</span>`
-                  : createDone
-                    ? `<button type="button" class="wv-go-btn is-ready" data-wallet-claim="q_weekly_create" data-wallet-claim-title="Sáng tạo nhân vật mới" data-wallet-claim-gold="300">Nhận</button>`
-                    : `<button type="button" class="wv-go-btn" data-wallet-action="go-create">Đi ›</button>`}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="stack-2">
-          <h3 class="wv-section-title">Nhiệm Vụ Đặc Biệt</h3>
-
-          <div class="wv-quest-card">
-            <div class="wv-quest-main">
-              <div class="row-between">
-                <strong class="wv-quest-title">Mời bạn bè</strong>
-                <span class="wv-quest-progress font-mono-num">${q.inviteFriendUsed ? "1/1" : "0/1"}</span>
-              </div>
-              <p class="wv-quest-desc">Chia sẻ mã mời của bạn hoặc nhập mã mời từ bạn bè để nhận Vàng thưởng.</p>
-              <div class="wv-quest-foot">
-                <span class="wv-reward-val font-mono-num">${goldCoinIconSvg(14)} 500</span>
-                <div class="row-wrap">
-                  <button type="button" class="wv-code-btn font-mono-num" data-wallet-copy="${escapeAttr(myInviteCode)}" title="Sao chép mã mời">${escapeHtml(myInviteCode)} ${iconSvg("copy", 12)}</button>
-                  ${inviteClaimed
-                    ? `<span class="wv-done-text">Đã nhận ✓</span>`
-                    : q.inviteFriendUsed
-                      ? `<button type="button" class="wv-go-btn is-ready" data-wallet-claim="q_once_invite" data-wallet-claim-title="Nhập mã mời bạn bè" data-wallet-claim-gold="500">Nhận</button>`
-                      : `<button type="button" class="wv-go-btn" data-wallet-action="toggle-invite">Nhập mã ›</button>`}
-                </div>
-              </div>
-              ${this.inviteOpen && !q.inviteFriendUsed ? `
-                <form class="wv-inline-form" data-wallet-invite-form="1">
-                  <input id="wv-invite-input" class="input-field input-compact font-mono-num" placeholder="Nhập mã mời (VD: MINT-8899)" value="${escapeAttr(this.inviteInput)}" />
-                  <button type="submit" class="btn btn-primary btn-sm">Áp dụng</button>
-                </form>
-                ${this.inviteFeedback ? `<p class="quest-feedback ${this.inviteFeedback.ok ? "text-success" : "text-danger"}">${escapeHtml(this.inviteFeedback.text)}</p>` : ""}
-              ` : ""}
-            </div>
-          </div>
-
-          <div class="wv-quest-card">
-            <div class="wv-quest-main">
-              <div class="row-between">
-                <strong class="wv-quest-title">Phần thưởng nhân vật được đề xuất</strong>
-                <span class="wv-quest-progress font-mono-num">${Math.min(q.weeklyRecommendCount, 1)}/1</span>
-              </div>
-              <p class="wv-quest-desc">Gửi nhân vật chất lượng cao của bạn để được xét đề xuất cộng đồng.</p>
-              <div class="wv-quest-foot">
-                <span class="wv-reward-val font-mono-num">${goldCoinIconSvg(14)} 200</span>
-                <div class="row-wrap">
-                  ${recClaimed
-                    ? `<span class="wv-done-text">Đã nhận ✓</span>`
-                    : recDone
-                      ? `<button type="button" class="wv-go-btn is-ready" data-wallet-claim="q_weekly_recommend" data-wallet-claim-title="Đề xuất nhân vật hay" data-wallet-claim-gold="200">Nhận</button>`
-                      : ""}
-                  <button type="button" class="wv-go-btn" data-wallet-view="recommend">Đi ›</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="wv-quest-card">
-            <div class="wv-quest-main">
-              <strong class="wv-quest-title">Chia sẻ để nhận thưởng</strong>
-              <p class="wv-quest-desc">Đăng bài về Mintori trên TikTok, Instagram hoặc Facebook để nhận thưởng theo lượt xem.</p>
-              <div class="wv-quest-foot">
-                <span class="wv-reward-val">${diamondIconSvg(14)} Nhận tối đa 2.500 Kim Cương</span>
-                <button type="button" class="wv-go-btn" data-wallet-view="share">Đi ›</button>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    `;
+    return renderTemplate(walletRewardsTabTemplate, {
+      daysHtml: days
+        .map((d, i) => `<div class="wv-day-cell ${i === 0 ? (checkInClaimed ? "is-checked" : "is-today") : ""}"><strong class="font-mono-num">${d.gold}</strong><span>${d.day}</span></div>`)
+        .join(""),
+      checkInBtnHtml,
+      goldIcon: goldCoinIconSvg(14),
+      diamondIcon: diamondIconSvg(14),
+      copyIcon: iconSvg("copy", 12),
+      chatProgress: String(Math.min(q.dailyChatCount, 1)),
+      chatActionHtml: chatClaimed
+        ? `<span class="wv-done-text">Đã nhận ✓</span>`
+        : chatDone
+          ? `<button type="button" class="wv-go-btn is-ready" data-wallet-claim="q_daily_chat" data-wallet-claim-title="Trò chuyện cùng nhân vật" data-wallet-claim-gold="150">Nhận</button>`
+          : `<button type="button" class="wv-go-btn" data-wallet-action="go-chat">Đi ›</button>`,
+      createProgress: String(Math.min(myCount, 1)),
+      createActionHtml: createClaimed
+        ? `<span class="wv-done-text">Đã nhận ✓</span>`
+        : createDone
+          ? `<button type="button" class="wv-go-btn is-ready" data-wallet-claim="q_weekly_create" data-wallet-claim-title="Sáng tạo nhân vật mới" data-wallet-claim-gold="300">Nhận</button>`
+          : `<button type="button" class="wv-go-btn" data-wallet-action="go-create">Đi ›</button>`,
+      inviteProgress: q.inviteFriendUsed ? "1" : "0",
+      myInviteCodeAttr: escapeAttr(myInviteCode),
+      myInviteCode: escapeHtml(myInviteCode),
+      inviteActionHtml: inviteClaimed
+        ? `<span class="wv-done-text">Đã nhận ✓</span>`
+        : q.inviteFriendUsed
+          ? `<button type="button" class="wv-go-btn is-ready" data-wallet-claim="q_once_invite" data-wallet-claim-title="Nhập mã mời bạn bè" data-wallet-claim-gold="500">Nhận</button>`
+          : `<button type="button" class="wv-go-btn" data-wallet-action="toggle-invite">Nhập mã ›</button>`,
+      inviteFormHtml: this.inviteOpen && !q.inviteFriendUsed
+        ? `<form class="wv-inline-form" data-wallet-invite-form="1"><input id="wv-invite-input" class="input-field input-compact font-mono-num" placeholder="Nhập mã mời (VD: MINT-8899)" value="${escapeAttr(this.inviteInput)}" /><button type="submit" class="btn btn-primary btn-sm">Áp dụng</button></form>${this.inviteFeedback ? `<p class="quest-feedback ${this.inviteFeedback.ok ? "text-success" : "text-danger"}">${escapeHtml(this.inviteFeedback.text)}</p>` : ""}`
+        : "",
+      recProgress: String(Math.min(q.weeklyRecommendCount, 1)),
+      recActionHtml: recClaimed
+        ? `<span class="wv-done-text">Đã nhận ✓</span>`
+        : recDone
+          ? `<button type="button" class="wv-go-btn is-ready" data-wallet-claim="q_weekly_recommend" data-wallet-claim-title="Đề xuất nhân vật hay" data-wallet-claim-gold="200">Nhận</button>`
+          : ""
+    });
   }
 
   buildExchangeTabHtml() {
@@ -460,51 +301,22 @@ class WalletModalController {
     const computedUnit = isGoldToDiamond ? "Kim Cương" : "Vàng";
     const inputUnit = isGoldToDiamond ? "Vàng" : "Kim Cương";
 
-    return `
-      <form class="stack-4" data-wallet-exchange-form="1">
-        <div class="wv-quest-card stack-3">
-          <div class="row-between">
-            <div class="stack-1">
-              <strong class="wv-quest-title">${isGoldToDiamond ? "Đổi 1 chiều: Vàng → Kim Cương" : "Đổi 1 chiều: Kim Cương → Vàng"}</strong>
-              <p class="wv-quest-desc">Tỷ lệ quy đổi: 1 Kim Cương = ${rate} Vàng.</p>
-            </div>
-            <button type="button" class="btn btn-outline btn-sm" data-wallet-action="toggle-exchange-dir">
-              ⇄ Đổi chiều
-            </button>
-          </div>
-
-          <div class="wallet-exchange-row">
-            <input
-              id="wallet-exchange-input"
-              type="number"
-              min="1"
-              step="1"
-              class="input-field font-mono-num wallet-exchange-input"
-              placeholder="Số lượng ${inputUnit}..."
-              value="${escapeAttr(this.exchangeInput)}"
-            />
-            ${(isGoldToDiamond ? [100, 500, 1000, 5000] : [1, 5, 10, 50]).map((n) => `
-              <button type="button" class="btn btn-outline btn-sm font-mono-num" data-wallet-preset="${n}">${n}</button>
-            `).join("")}
-          </div>
-
-          <p class="wallet-preview-line">
-            Sẽ nhận: <strong id="wallet-exchange-preview" class="font-mono-num text-gold-semibold">${escapeHtml(formatNumberVi(computedVal))} ${computedUnit}</strong>
-          </p>
-
-          ${this.exchangeMessage ? `
-            <div class="alert ${this.exchangeMessage.ok ? "alert-success" : "alert-error"}">
-              <span>${escapeHtml(this.exchangeMessage.text)}</span>
-            </div>
-          ` : ""}
-
-          <button type="submit" class="btn-pink-cta">
-            ${iconSvg("arrowRightLeft", 15)}
-            <span>${isGoldToDiamond ? "Đổi sang Kim Cương ngay" : "Đổi sang Vàng ngay"}</span>
-          </button>
-        </div>
-      </form>
-    `;
+    return renderTemplate(walletExchangeTabTemplate, {
+      title: isGoldToDiamond ? "Đổi 1 chiều: Vàng → Kim Cương" : "Đổi 1 chiều: Kim Cương → Vàng",
+      rate: String(rate),
+      inputUnit,
+      exchangeInputAttr: escapeAttr(this.exchangeInput),
+      presetsHtml: (isGoldToDiamond ? [100, 500, 1000, 5000] : [1, 5, 10, 50])
+        .map((n) => `<button type="button" class="btn btn-outline btn-sm font-mono-num" data-wallet-preset="${n}">${n}</button>`)
+        .join(""),
+      computedVal: escapeHtml(formatNumberVi(computedVal)),
+      computedUnit,
+      messageHtml: this.exchangeMessage
+        ? `<div class="alert ${this.exchangeMessage.ok ? "alert-success" : "alert-error"}"><span>${escapeHtml(this.exchangeMessage.text)}</span></div>`
+        : "",
+      swapIcon: iconSvg("arrowRightLeft", 15),
+      submitLabel: isGoldToDiamond ? "Đổi sang Kim Cương ngay" : "Đổi sang Vàng ngay"
+    });
   }
 
   buildHistoryViewHtml() {
@@ -520,52 +332,24 @@ class WalletModalController {
       return true;
     });
 
-    return `
-      <div class="stack-3">
-        <div class="wv-underline-tabs">
-          <button type="button" class="wv-utab ${this.historyDir === "earned" ? "is-active" : ""}" data-wallet-hdir="earned">Đã Kiếm Được</button>
-          <button type="button" class="wv-utab ${this.historyDir === "spent" ? "is-active" : ""}" data-wallet-hdir="spent">Sử Dụng</button>
-        </div>
+    const filterChipsHtml = this.historyDir === "earned"
+      ? `<div class="row-wrap">${[["all", "Tất cả"], ["topup", "Nạp"], ["reward", "Phần thưởng"]].map(([id, label]) => `<button type="button" class="wv-filter-chip ${this.historyFilter === id ? "is-active" : ""}" data-wallet-hfilter="${id}">${label}</button>`).join("")}</div>`
+      : "";
 
-        ${this.historyDir === "earned" ? `
-          <div class="row-wrap">
-            ${[
-              ["all", "Tất cả"],
-              ["topup", "Nạp"],
-              ["reward", "Phần thưởng"]
-            ].map(([id, label]) => `
-              <button type="button" class="wv-filter-chip ${this.historyFilter === id ? "is-active" : ""}" data-wallet-hfilter="${id}">${label}</button>
-            `).join("")}
-          </div>
-        ` : ""}
+    const listHtml = filtered.length === 0
+      ? `<div class="wv-empty-history">${iconSvg("receipt", 30)}<p class="empty-state-muted">Chưa có giao dịch nào trong mục này.</p></div>`
+      : `<div class="wv-history-list">${filtered.map((tx) => {
+          const sign = tx.amountDelta > 0 ? `+${formatNumberVi(tx.amountDelta)}` : String(formatNumberVi(tx.amountDelta));
+          const icon = tx.currency === "diamonds" ? diamondIconSvg(15) : goldCoinIconSvg(15);
+          return `<div class="wv-history-row"><div class="min-w-0 stack-1"><strong class="wv-history-title">${escapeHtml(tx.description || TX_TYPE_LABEL[tx.type] || "Giao dịch")}</strong><span class="wv-history-time">${escapeHtml(tx.createdAt)} · ${escapeHtml(TX_STATUS_LABEL[tx.status] || "")}</span></div><div class="wv-history-delta font-mono-num ${tx.amountDelta >= 0 ? "is-plus" : "is-minus"}"><span>${escapeHtml(sign)}</span>${icon}</div></div>`;
+        }).join("")}</div>`;
 
-        ${filtered.length === 0 ? `
-          <div class="wv-empty-history">
-            ${iconSvg("receipt", 30)}
-            <p class="empty-state-muted">Chưa có giao dịch nào trong mục này.</p>
-          </div>
-        ` : `
-          <div class="wv-history-list">
-            ${filtered.map((tx) => {
-              const sign = tx.amountDelta > 0 ? `+${formatNumberVi(tx.amountDelta)}` : String(formatNumberVi(tx.amountDelta));
-              const icon = tx.currency === "diamonds" ? diamondIconSvg(15) : goldCoinIconSvg(15);
-              return `
-                <div class="wv-history-row">
-                  <div class="min-w-0 stack-1">
-                    <strong class="wv-history-title">${escapeHtml(tx.description || TX_TYPE_LABEL[tx.type] || "Giao dịch")}</strong>
-                    <span class="wv-history-time">${escapeHtml(tx.createdAt)} · ${escapeHtml(TX_STATUS_LABEL[tx.status] || "")}</span>
-                  </div>
-                  <div class="wv-history-delta font-mono-num ${tx.amountDelta >= 0 ? "is-plus" : "is-minus"}">
-                    <span>${escapeHtml(sign)}</span>
-                    ${icon}
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        `}
-      </div>
-    `;
+    return renderTemplate(walletHistoryViewTemplate, {
+      earnedActive: this.historyDir === "earned" ? "is-active" : "",
+      spentActive: this.historyDir === "spent" ? "is-active" : "",
+      filterChipsHtml,
+      listHtml
+    });
   }
 
   buildRecommendViewHtml() {
@@ -574,163 +358,39 @@ class WalletModalController {
     const rawHist = safeReadStorage(RECOMMEND_HISTORY_KEY, []).data;
     const history = Array.isArray(rawHist) ? rawHist : [];
 
-    return `
-      <div class="stack-4">
-        <p class="text-body-sm no-margin">Tạo, được chú ý và nhận phần thưởng! Các nhân vật công khai chất lượng cao bạn tạo có thể được chọn làm đề xuất.</p>
-
-        <div class="stack-1">
-          <strong class="wv-section-title">🎁 Phần thưởng</strong>
-          <p class="text-body-sm no-margin"><strong class="text-main-strong">200 Vàng</strong> cho mỗi nhân vật được đề xuất</p>
-        </div>
-
-        <div class="stack-1">
-          <strong class="wv-section-title">✅ Làm thế nào để được đề xuất</strong>
-          <ol class="wv-rules-list">
-            <li>1. Tạo một nhân vật chất lượng cao và nguyên bản.</li>
-            <li>2. Gửi để xem xét, chờ phê duyệt và nhận phần thưởng trong Thông báo.</li>
-            <li>3. Nhân vật cần đặt ở chế độ Công khai và có mô tả rõ ràng.</li>
-            <li>4. Mintori giữ quyền xét duyệt đề xuất cuối cùng.</li>
-          </ol>
-        </div>
-
-        ${selectedChar ? `
-          <div class="wv-selected-char-card">
-            <img src="${escapeAttr(sanitizeUrl(selectedChar.avatarUrl))}" alt="${escapeAttr(selectedChar.name)}" class="wv-picked-avatar" referrerpolicy="no-referrer" />
-            <div class="min-w-0 flex-1">
-              <strong class="wv-quest-title">${escapeHtml(selectedChar.name)}</strong>
-              <p class="wv-quest-desc">${escapeHtml(selectedChar.description || "")}</p>
-            </div>
-            <button type="button" class="btn btn-ghost btn-sm" data-wallet-action="open-rec-picker">Đổi</button>
-          </div>
-        ` : ""}
-
-        <div class="grid-2">
-          <button type="button" class="wv-dashed-btn" data-wallet-action="open-rec-picker">
-            ${iconSvg("plus", 20)}
-            <span>Chọn nhân vật</span>
-          </button>
-          <button type="button" class="wv-dashed-btn" data-wallet-action="go-create">
-            ${iconSvg("plus", 20)}
-            <span>Tạo mới</span>
-          </button>
-        </div>
-
-        <button type="button" class="btn-pink-cta" data-wallet-action="submit-recommend" ${selectedChar ? "" : "disabled"}>
-          Xác nhận
-        </button>
-
-        <div class="center-row">
-          <button type="button" class="wv-link-btn" data-wallet-action="toggle-rec-history">
-            ${this.showRecommendHistory ? "Ẩn lịch sử gửi" : "Xem lịch sử gửi >>"}
-          </button>
-        </div>
-
-        ${this.showRecommendHistory ? `
-          <div class="stack-2">
-            ${history.length === 0
-              ? `<p class="empty-state-muted center-text">Chưa có đề xuất nào được gửi.</p>`
-              : history.map((item) => `
-                  <div class="wv-history-row">
-                    <div class="min-w-0 stack-1">
-                      <strong class="wv-history-title">${escapeHtml(item.name)}</strong>
-                      <span class="wv-history-time">${escapeHtml(item.createdAt)}</span>
-                    </div>
-                    <span class="wv-done-text">Đã gửi ✓</span>
-                  </div>
-                `).join("")}
-          </div>
-        ` : ""}
-      </div>
-    `;
+    return renderTemplate(walletRecommendViewTemplate, {
+      selectedCharHtml: selectedChar
+        ? `<div class="wv-selected-char-card"><img src="${escapeAttr(sanitizeUrl(selectedChar.avatarUrl))}" alt="${escapeAttr(selectedChar.name)}" class="wv-picked-avatar" referrerpolicy="no-referrer" /><div class="min-w-0 flex-1"><strong class="wv-quest-title">${escapeHtml(selectedChar.name)}</strong><p class="wv-quest-desc">${escapeHtml(selectedChar.description || "")}</p></div><button type="button" class="btn btn-ghost btn-sm" data-wallet-action="open-rec-picker">Đổi</button></div>`
+        : "",
+      plusIcon: iconSvg("plus", 20),
+      confirmDisabled: selectedChar ? "" : "disabled",
+      toggleHistoryLabel: this.showRecommendHistory ? "Ẩn lịch sử gửi" : "Xem lịch sử gửi >>",
+      historyHtml: this.showRecommendHistory
+        ? `<div class="stack-2">${history.length === 0 ? `<p class="empty-state-muted center-text">Chưa có đề xuất nào được gửi.</p>` : history.map((item) => `<div class="wv-history-row"><div class="min-w-0 stack-1"><strong class="wv-history-title">${escapeHtml(item.name)}</strong><span class="wv-history-time">${escapeHtml(item.createdAt)}</span></div><span class="wv-done-text">Đã gửi ✓</span></div>`).join("")}</div>`
+        : ""
+    });
   }
 
   buildShareViewHtml() {
     const rawHist = safeReadStorage(SHARE_HISTORY_KEY, []).data;
     const history = Array.isArray(rawHist) ? rawHist : [];
     const tiers = ["200-2k", "2k-5k", "5k-10k", "10k-100k", "100k+"];
-    return `
-      <form class="stack-4" data-wallet-share-form="1">
-        <p class="text-body-sm no-margin">Chia sẻ nội dung liên quan đến #Mintori trên mạng xã hội như TikTok hoặc Facebook, kèm hashtag #Mintori để tham gia sự kiện và nhận thưởng.</p>
-
-        <div class="stack-1">
-          <strong class="wv-section-title">🎁 Phần thưởng Chia sẻ:</strong>
-          <ul class="wv-rules-list">
-            <li>• 200–2k lượt xem: 50 Vàng</li>
-            <li>• 2–5k lượt xem: 60 Kim Cương</li>
-            <li>• 5–10k lượt xem: 100 Kim Cương</li>
-            <li>• 10k+ lượt xem: 500 Kim Cương</li>
-            <li>• 100k+ lượt xem: 2.500 Kim Cương</li>
-          </ul>
-        </div>
-
-        <div class="stack-1">
-          <strong class="wv-section-title">📌 Nội dung đăng</strong>
-          <ol class="wv-rules-list">
-            <li>1. Nhân vật – Giới thiệu một nhân vật (của bạn hoặc người khác).</li>
-            <li>2. Meme – Chia sẻ khoảnh khắc vui nhộn về chủ đề Mintori.</li>
-            <li>3. Trò chuyện – Đăng ảnh chụp màn hình cuộc trò chuyện thú vị.</li>
-            <li>4. Bất kỳ nội dung sáng tạo nào có hashtag #Mintori.</li>
-          </ol>
-        </div>
-
-        <div class="stack-2">
-          <label class="wv-section-title">Tệp đính kèm</label>
-          <label class="wv-upload-dropzone">
-            ${this.shareProofData
-              ? `<img src="${escapeAttr(this.shareProofData)}" alt="Ảnh minh chứng" class="wv-proof-thumb" />
-                 <span class="text-sm-muted">${escapeHtml(this.shareProofName)} (chạm để đổi)</span>`
-              : `${iconSvg("upload", 24)}
-                 <span class="text-sm-muted">Tải lên ảnh chụp màn hình bài đăng</span>`}
-            <input id="wv-share-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
-          </label>
-        </div>
-
-        <div class="stack-2">
-          <span class="wv-section-title">Lượt xem bài đăng của bạn</span>
-          <div class="wv-tier-radios">
-            ${tiers.map((t) => `
-              <button type="button" class="wv-tier-radio ${this.shareTier === t ? "is-selected" : ""}" data-wallet-share-tier="${t}">
-                <span class="wv-radio-dot"></span>
-                <span>${t}</span>
-              </button>
-            `).join("")}
-          </div>
-        </div>
-
-        <div class="stack-2">
-          <label class="wv-section-title" for="wv-share-url">Liên kết đến bài đăng của bạn</label>
-          <input id="wv-share-url" type="url" class="input-field" placeholder="https://www.tiktok.com/..." value="${escapeAttr(this.shareUrl)}" />
-        </div>
-
-        ${this.shareFeedback ? `
-          <div class="alert ${this.shareFeedback.ok ? "alert-success" : "alert-error"}">${escapeHtml(this.shareFeedback.text)}</div>
-        ` : ""}
-
-        <button type="submit" class="btn-pink-cta">Gửi</button>
-
-        <div class="center-row">
-          <button type="button" class="wv-link-btn" data-wallet-action="toggle-share-history">
-            ${this.showShareHistory ? "Ẩn lịch sử gửi" : ">> Xem lịch sử gửi"}
-          </button>
-        </div>
-
-        ${this.showShareHistory ? `
-          <div class="stack-2">
-            ${history.length === 0
-              ? `<p class="empty-state-muted center-text">Bạn chưa gửi liên kết chia sẻ nào.</p>`
-              : history.map((item) => `
-                  <div class="wv-history-row">
-                    <div class="min-w-0 stack-1">
-                      <strong class="wv-history-title">${escapeHtml(item.url)}</strong>
-                      <span class="wv-history-time">${escapeHtml(item.tier)} lượt xem · ${escapeHtml(item.createdAt)}</span>
-                    </div>
-                    <span class="wv-done-text">Chờ duyệt</span>
-                  </div>
-                `).join("")}
-          </div>
-        ` : ""}
-      </form>
-    `;
+    return renderTemplate(walletShareViewTemplate, {
+      proofHtml: this.shareProofData
+        ? `<img src="${escapeAttr(this.shareProofData)}" alt="Ảnh minh chứng" class="wv-proof-thumb" /><span class="text-sm-muted">${escapeHtml(this.shareProofName)} (chạm để đổi)</span>`
+        : `${iconSvg("upload", 24)}<span class="text-sm-muted">Tải lên ảnh chụp màn hình bài đăng</span>`,
+      tiersHtml: tiers
+        .map((t) => `<button type="button" class="wv-tier-radio ${this.shareTier === t ? "is-selected" : ""}" data-wallet-share-tier="${t}"><span class="wv-radio-dot"></span><span>${t}</span></button>`)
+        .join(""),
+      shareUrlAttr: escapeAttr(this.shareUrl),
+      feedbackHtml: this.shareFeedback
+        ? `<div class="alert ${this.shareFeedback.ok ? "alert-success" : "alert-error"}">${escapeHtml(this.shareFeedback.text)}</div>`
+        : "",
+      toggleHistoryLabel: this.showShareHistory ? "Ẩn lịch sử gửi" : ">> Xem lịch sử gửi",
+      historyHtml: this.showShareHistory
+        ? `<div class="stack-2">${history.length === 0 ? `<p class="empty-state-muted center-text">Bạn chưa gửi liên kết chia sẻ nào.</p>` : history.map((item) => `<div class="wv-history-row"><div class="min-w-0 stack-1"><strong class="wv-history-title">${escapeHtml(item.url)}</strong><span class="wv-history-time">${escapeHtml(item.tier)} lượt xem · ${escapeHtml(item.createdAt)}</span></div><span class="wv-done-text">Chờ duyệt</span></div>`).join("")}</div>`
+        : ""
+    });
   }
 
   buildSheetHtml() {
@@ -738,76 +398,28 @@ class WalletModalController {
       const packages = this.getPackages();
       const pkg = packages.find((p) => p.id === this.selectedPackId) ?? packages[0];
       const method = APP_CONFIG.paymentMethods.find((m) => m.id === this.selectedMethod) ?? APP_CONFIG.paymentMethods[0];
-      return `
-        <div class="wv-sheet-backdrop" data-wallet-action="close-sheet">
-          <div class="wv-sheet-card" data-wallet-stop="1">
-            <div class="row-between">
-              <strong class="admin-section-title">Xác nhận nạp Kim Cương</strong>
-              <button type="button" class="icon-btn" data-wallet-action="close-sheet" aria-label="Đóng">${iconSvg("x", 18)}</button>
-            </div>
-            <div class="wv-sheet-summary">
-              <div class="row-between">
-                <span>Gói nạp</span>
-                <strong>${escapeHtml(pkg.label)} (+${pkg.diamonds + pkg.bonusDiamonds} 💎)</strong>
-              </div>
-              <div class="row-between">
-                <span>Số tiền mẫu</span>
-                <strong class="font-mono-num">${escapeHtml(formatNumberVi(pkg.priceVnd))} đ</strong>
-              </div>
-            </div>
-            <div class="stack-2">
-              <span class="field-label-sm no-margin">Chọn phương thức</span>
-              <div class="grid-2">
-                ${APP_CONFIG.paymentMethods.map((m) => `
-                  <button type="button" class="choice-card choice-card-block ${this.selectedMethod === m.id ? "is-selected" : ""}" data-wallet-method="${m.id}">
-                    <div class="wallet-method-name">${escapeHtml(m.name)}</div>
-                    <div class="wallet-pack-meta">${escapeHtml(m.note)}</div>
-                  </button>
-                `).join("")}
-              </div>
-            </div>
-            <div class="stack-2">
-              <button type="button" class="btn-pink-cta" data-wallet-outcome="success">
-                ${this.selectedMethod === "vnpay" ? "Mở Cổng VNPay Sandbox" : `Thanh toán qua ${escapeHtml(method.name)}`}
-              </button>
-              <div class="grid-2">
-                <button type="button" class="btn btn-outline btn-sm" data-wallet-outcome="failed">Giả lập thất bại</button>
-                <button type="button" class="btn btn-ghost btn-sm" data-wallet-outcome="cancelled">Hủy giao dịch</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
+      return renderTemplate(walletCheckoutSheetTemplate, {
+        closeIcon: iconSvg("x", 18),
+        pkgLabel: escapeHtml(pkg.label),
+        totalDiamonds: String(pkg.diamonds + pkg.bonusDiamonds),
+        priceVnd: escapeHtml(formatNumberVi(pkg.priceVnd)),
+        methodsHtml: APP_CONFIG.paymentMethods
+          .map((m) => `<button type="button" class="choice-card choice-card-block ${this.selectedMethod === m.id ? "is-selected" : ""}" data-wallet-method="${m.id}"><div class="wallet-method-name">${escapeHtml(m.name)}</div><div class="wallet-pack-meta">${escapeHtml(m.note)}</div></button>`)
+          .join(""),
+        payBtnLabel: this.selectedMethod === "vnpay" ? "Mở Cổng VNPay Sandbox" : `Thanh toán qua ${escapeHtml(method.name)}`
+      });
     }
 
     if (this.recommendPickerOpen) {
       const chars = (this.props.myCreatedCharacters?.length > 0 ? this.props.myCreatedCharacters : (this.props.characters || []))
         .filter((c) => !this.recommendSearch.trim() || c.name.toLowerCase().includes(this.recommendSearch.toLowerCase()));
-      return `
-        <div class="wv-sheet-backdrop" data-wallet-action="close-sheet">
-          <div class="wv-sheet-card wv-sheet-tall" data-wallet-stop="1">
-            <div class="wv-sheet-handle"></div>
-            <div class="row-between">
-              <strong class="admin-section-title">Chọn nhân vật</strong>
-              <button type="button" class="icon-btn" data-wallet-action="close-sheet" aria-label="Đóng">${iconSvg("x", 18)}</button>
-            </div>
-            <input id="wv-rec-search" class="input-field input-compact" placeholder="Tìm kiếm nhân vật..." value="${escapeAttr(this.recommendSearch)}" />
-            <div class="wv-picker-list">
-              ${chars.map((c) => `
-                <button type="button" class="wv-picker-row ${this.recommendCharId === c.id ? "is-selected" : ""}" data-wallet-pick-char="${escapeAttr(c.id)}">
-                  <img src="${escapeAttr(sanitizeUrl(c.avatarUrl))}" alt="${escapeAttr(c.name)}" class="wv-picked-avatar" referrerpolicy="no-referrer" />
-                  <div class="min-w-0 flex-1">
-                    <strong class="wv-quest-title">${escapeHtml(c.name)}</strong>
-                    <p class="wv-quest-desc">${escapeHtml(c.description || "")}</p>
-                  </div>
-                  <span class="wv-picker-radio"></span>
-                </button>
-              `).join("")}
-            </div>
-            <button type="button" class="btn-pink-cta" data-wallet-action="confirm-rec-pick">Xác nhận</button>
-          </div>
-        </div>
-      `;
+      return renderTemplate(walletPickerSheetTemplate, {
+        closeIcon: iconSvg("x", 18),
+        searchAttr: escapeAttr(this.recommendSearch),
+        charsHtml: chars
+          .map((c) => `<button type="button" class="wv-picker-row ${this.recommendCharId === c.id ? "is-selected" : ""}" data-wallet-pick-char="${escapeAttr(c.id)}"><img src="${escapeAttr(sanitizeUrl(c.avatarUrl))}" alt="${escapeAttr(c.name)}" class="wv-picked-avatar" referrerpolicy="no-referrer" /><div class="min-w-0 flex-1"><strong class="wv-quest-title">${escapeHtml(c.name)}</strong><p class="wv-quest-desc">${escapeHtml(c.description || "")}</p></div><span class="wv-picker-radio"></span></button>`)
+          .join("")
+      });
     }
 
     return "";

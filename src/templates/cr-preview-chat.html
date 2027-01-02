@@ -1,0 +1,27 @@
+<div class="cr-preview-backdrop is-center" data-cr-action="close-preview">
+  <div class="cr-preview-screen" data-cr-stop="1">
+    <div class="chat-subview-head">
+      <button type="button" class="chat-icon-btn" data-cr-action="close-preview" aria-label="Đóng">{{backIcon}}</button>
+      <h3 class="chat-subview-title font-display">Xem trước chat</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-cr-preview="character">⇄ Nhân vật</button>
+    </div>
+    <div class="chat-affinity-bar">
+      <span class="affinity-rank-label"><span>🙂</span><span>Đã biết</span></span>
+      <span class="affinity-track"><span class="affinity-fill" style="width:6%"><span class="affinity-fill-heart">🩷</span></span></span>
+      <span class="affinity-score-text font-mono-num">0/20</span>
+    </div>
+    <div class="chat-messages {{bgClass}}">
+      {{htmlFrameHtml}}
+      {{backstoryHtml}}
+      <div class="msg-row is-character">
+        <span class="chat-avatar-xs">{{avatarHtml}}</span>
+        <div class="msg-bubble character"><div class="msg-rich-card"><p class="msg-para">{{greetingText}}</p></div></div>
+      </div>
+    </div>
+    <div class="chat-composer">
+      <button type="button" class="chat-plus-btn" disabled>{{plusIcon}}</button>
+      <div class="chat-input-pill"><input class="chat-composer-input" placeholder="Xem trước khung nhập..." readonly /></div>
+      <button type="button" class="btn btn-primary chat-send-btn" disabled>{{sendIcon}}</button>
+    </div>
+  </div>
+</div>

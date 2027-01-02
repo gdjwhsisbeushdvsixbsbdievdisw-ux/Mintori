@@ -1,0 +1,35 @@
+<div class="cr-field-block">
+  <label class="cr-field-label" for="cr-backstory">Tiểu sử / Bối cảnh</label>
+  <textarea id="cr-backstory" class="textarea-field textarea-sm" maxlength="1000" placeholder="Thiết lập bối cảnh hoặc câu chuyện hiện tại để tạo không khí cho cuộc đối thoại. Chỉ rõ thời gian, địa điểm và cảm xúc.">{{backstory}}</textarea>
+  <div class="cr-char-count font-mono-num" id="cr-count-backstory">{{backstoryLen}}/1000</div>
+</div>
+
+<div class="cr-field-block">
+  <label class="cr-field-label" for="cr-greeting">Tin nhắn đầu tiên <span class="cr-req-star">*</span></label>
+  <textarea id="cr-greeting" class="textarea-field textarea-sm" maxlength="2000" placeholder="Nói dòng đầu tiên theo nhân vật, thể hiện giọng nói độc đáo của họ.">{{greeting}}</textarea>
+  <div class="cr-snippet-row">
+    <button type="button" class="cr-snippet-btn" data-cr-snippet="*action*">*action*</button>
+    <button type="button" class="cr-snippet-btn" data-cr-snippet="{{user}}">{{userToken}}</button>
+    <button type="button" class="cr-snippet-btn" data-cr-snippet="{{char}}">{{charToken}}</button>
+  </div>
+  <div class="cr-char-count font-mono-num" id="cr-count-greeting">{{greetingLen}}/2000</div>
+</div>
+
+<div class="cr-field-block">
+  <span class="cr-field-label">Trạng thái</span>
+  <div class="cr-status-card">
+    <div class="row-between">
+      <span class="switch-label">↑ Trước tin nhắn</span>
+      <button type="button" class="chat-toggle-switch {{beforeOnClass}}" data-cr-toggle-flag="statusBeforeOn" aria-pressed="{{beforePressed}}"></button>
+    </div>
+    <textarea id="cr-status-before" class="textarea-field textarea-xs" placeholder="Ngày: YYYY/MM/DD&#10;Suy nghĩ bên trong: ...&#10;Trang phục: ...">{{statusBeforeText}}</textarea>
+  </div>
+
+  <div class="cr-status-card">
+    <div class="row-between">
+      <span class="switch-label">↓ Sau tin nhắn</span>
+      <button type="button" class="chat-toggle-switch {{afterOnClass}}" data-cr-toggle-flag="statusAfterOn" aria-pressed="{{afterPressed}}"></button>
+    </div>
+    <textarea id="cr-status-after" class="textarea-field textarea-xs" placeholder="Ngày: YYYY/MM/DD&#10;Suy nghĩ bên trong: ...&#10;Trang phục: ...">{{statusAfterText}}</textarea>
+  </div>
+</div>
