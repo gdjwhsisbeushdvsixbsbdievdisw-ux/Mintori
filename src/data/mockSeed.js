@@ -601,12 +601,22 @@ const INITIAL_MINTORI_STATE = {
   ],
   forumReports: [],
   couple: {
-    status: "incoming_pending",
-    partnerName: "Minh Anh",
-    partnerHandle: "@minhanh.art",
+    status: "single",
+    coupleId: null,
+    partnerName: "",
+    partnerHandle: "",
     intimacyPoints: 0,
+    xp: 0,
+    level: 1,
+    levelName: "Khởi đầu",
+    streakDays: 0,
     pairedAt: null,
-    lastDailyGreetingDate: null
+    lastDailyGreetingDate: null,
+    incomingInvites: [],
+    outgoingInvite: null,
+    tasks: [],
+    achievements: [],
+    history: []
   },
   managedUsers: [
     { id: "u_01", name: "Bảo Ngọc", handle: "@baongoc.mint", role: "Admin", createdAt: "15/12" },

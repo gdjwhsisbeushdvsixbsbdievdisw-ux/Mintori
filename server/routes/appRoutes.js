@@ -24,6 +24,7 @@ import {
   getSupabaseEnv
 } from "../supabase.ts";
 import { DEFAULT_CHARACTER_AVATARS, INITIAL_MINTORI_STATE } from "../../src/data/mockSeed.js";
+import { CoupleError, coupleService } from "../coupleService.js";
 import { economyService, EconomyError } from "../economyService.js";
 const appRouter = Router();
 function getClientIpKey(req) {
@@ -85,6 +86,7 @@ appRouter.get("/bootstrap", optionalAuth, async (req, res) => {
     if (!env.configured) {
       const guestUsage = getGuestDailyUsage(getClientIpKey(req));
       const { profile, transactions: transactions2 } = await economyService.getUserProfileAndWallet("usr_guest_demo");
+      const fallbackCouple = req.auth ? await coupleService.getState(req.auth) : INITIAL_MINTORI_STATE.couple;
       res.json({
         supabaseConfigured: false,
         authenticated: true,
@@ -102,7 +104,7 @@ appRouter.get("/bootstrap", optionalAuth, async (req, res) => {
         transactions: transactions2,
         notifications: INITIAL_MINTORI_STATE.notifications,
         creator: INITIAL_MINTORI_STATE.creator,
-        couple: INITIAL_MINTORI_STATE.couple
+        couple: fallbackCouple
       });
       return;
     }
@@ -134,14 +136,14 @@ appRouter.get("/bootstrap", optionalAuth, async (req, res) => {
     let creator = null;
     let couple = null;
     if (userId) {
-      const [favRes, likeRes, chatRes, txRes, notifRes, crRes, coupleRes, postLikesRes] = await Promise.all([
+      const [favRes, likeRes, chatRes, txRes, notifRes, crRes, coupleState, postLikesRes] = await Promise.all([
         admin.from("character_favorites").select("character_id").eq("user_id", userId),
         admin.from("character_likes").select("character_id").eq("user_id", userId),
         admin.from("chat_messages").select("*").eq("user_id", userId).order("created_at", { ascending: true }),
         admin.from("transactions").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
         admin.from("notifications").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(40),
         admin.from("creator_applications").select("*").eq("user_id", userId).maybeSingle(),
-        admin.from("couple_links").select("*").eq("user_id", userId).maybeSingle(),
+        coupleService.getState(req.auth),
         admin.from("forum_post_likes").select("post_id").eq("user_id", userId)
       ]);
       favoriteCharacterIds = (favRes.data || []).map((r) => r.character_id);
@@ -193,21 +195,7 @@ appRouter.get("/bootstrap", optionalAuth, async (req, res) => {
         followersCount: 0,
         claimedEarningsDiamonds: 0
       };
-      couple = coupleRes.data ? {
-        status: coupleRes.data.status,
-        partnerName: coupleRes.data.partner_name,
-        partnerHandle: coupleRes.data.partner_handle,
-        intimacyPoints: coupleRes.data.intimacy_points,
-        pairedAt: coupleRes.data.paired_at,
-        lastDailyGreetingDate: coupleRes.data.last_daily_greeting_date
-      } : {
-        status: "single",
-        partnerName: "",
-        partnerHandle: "",
-        intimacyPoints: 0,
-        pairedAt: null,
-        lastDailyGreetingDate: null
-      };
+      couple = coupleState;
     }
     const commentsByPost = /* @__PURE__ */ new Map();
     for (const c of commentsRes.data || []) {
@@ -1247,95 +1235,107 @@ appRouter.post("/forum/posts/:id/report", requireAuth, async (req, res) => {
   });
   res.json({ ok: true });
 });
+appRouter.get("/couple/state", requireAuth, async (req, res) => {
+  try {
+    const couple = await coupleService.getState(req.auth);
+    res.json({ ok: true, couple });
+  } catch (err) {
+    if (err instanceof CoupleError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
+    res.status(500).json({ error: "Không thể tải dữ liệu Couple." });
+  }
+});
+
 appRouter.post("/couple/invite", requireAuth, async (req, res) => {
-  const partnerName = typeof req.body?.partnerName === "string" ? req.body.partnerName.trim() : "";
-  const partnerHandle = typeof req.body?.partnerHandle === "string" ? req.body.partnerHandle.trim() : "";
-  if (!partnerName || !partnerHandle) {
-    res.status(400).json({ error: "Vui lòng nhập tên và handle người bạn muốn mời." });
-    return;
+  try {
+    const partnerName = typeof req.body?.partnerName === "string" ? req.body.partnerName : "";
+    const partnerHandle = typeof req.body?.partnerHandle === "string" ? req.body.partnerHandle : "";
+    const couple = await coupleService.sendInvite(req.auth, partnerName, partnerHandle);
+    res.json({ ok: true, couple });
+  } catch (err) {
+    if (err instanceof CoupleError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
+    res.status(500).json({ error: "Không thể gửi lời mời Couple." });
   }
-  const { admin } = getSupabaseClients();
-  await admin.from("couple_links").upsert({
-    user_id: req.auth.userId,
-    status: "outgoing_pending",
-    partner_name: partnerName,
-    partner_handle: partnerHandle.startsWith("@") ? partnerHandle : `@${partnerHandle}`,
-    intimacy_points: 0,
-    paired_at: null,
-    last_daily_greeting_date: null
-  });
-  res.json({ ok: true });
 });
+
 appRouter.post("/couple/accept", requireAuth, async (req, res) => {
-  const { admin } = getSupabaseClients();
-  const todayLabel = (/* @__PURE__ */ new Date()).toLocaleDateString("vi-VN");
-  const { data: current } = await admin.from("couple_links").select("*").eq("user_id", req.auth.userId).maybeSingle();
-  await admin.from("couple_links").upsert({
-    user_id: req.auth.userId,
-    status: "paired",
-    partner_name: current?.partner_name || "Bạn đồng hành",
-    partner_handle: current?.partner_handle || "@mintori.couple",
-    intimacy_points: Math.max(20, current?.intimacy_points || 0),
-    paired_at: todayLabel
-  });
-  res.json({ ok: true });
+  try {
+    const inviteId = typeof req.body?.inviteId === "string" ? req.body.inviteId.trim() : "";
+    const couple = await coupleService.acceptInvite(req.auth, inviteId || undefined);
+    res.json({ ok: true, couple });
+  } catch (err) {
+    if (err instanceof CoupleError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
+    res.status(500).json({ error: "Không thể chấp nhận lời mời Couple." });
+  }
 });
+
 appRouter.post("/couple/decline", requireAuth, async (req, res) => {
-  const { admin } = getSupabaseClients();
-  await admin.from("couple_links").upsert({
-    user_id: req.auth.userId,
-    status: "single",
-    partner_name: "",
-    partner_handle: "",
-    intimacy_points: 0,
-    paired_at: null,
-    last_daily_greeting_date: null
-  });
-  res.json({ ok: true });
+  try {
+    const inviteId = typeof req.body?.inviteId === "string" ? req.body.inviteId.trim() : "";
+    const mode = typeof req.body?.mode === "string" ? req.body.mode : "auto";
+    const couple = await coupleService.declineOrCancel(req.auth, inviteId || undefined, mode);
+    res.json({ ok: true, couple });
+  } catch (err) {
+    if (err instanceof CoupleError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
+    res.status(500).json({ error: "Không thể cập nhật lời mời Couple." });
+  }
 });
+
+appRouter.post("/couple/disconnect", requireAuth, async (req, res) => {
+  try {
+    const couple = await coupleService.declineOrCancel(req.auth, undefined, "disconnect");
+    res.json({ ok: true, couple });
+  } catch (err) {
+    if (err instanceof CoupleError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
+    res.status(500).json({ error: "Không thể ngắt kết nối Couple." });
+  }
+});
+
+appRouter.post("/couple/tasks/complete", requireAuth, async (req, res) => {
+  try {
+    const taskId = typeof req.body?.taskId === "string" ? req.body.taskId.trim() : "";
+    const note = typeof req.body?.note === "string" ? req.body.note : "";
+    const result = await coupleService.completeTask(req.auth, taskId, note);
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    if (err instanceof CoupleError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
+    res.status(500).json({ error: "Không thể hoàn thành nhiệm vụ Couple." });
+  }
+});
+
 appRouter.post("/couple/greeting", requireAuth, async (req, res) => {
-  const { admin } = getSupabaseClients();
-  const todayKey = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-  const { data: current } = await admin.from("couple_links").select("*").eq("user_id", req.auth.userId).maybeSingle();
-  if (!current || current.status !== "paired" || current.last_daily_greeting_date === todayKey) {
-    res.json({ ok: true });
-    return;
+  try {
+    const result = await coupleService.completeTask(req.auth, "daily_checkin", "");
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    if (err instanceof CoupleError && err.code === "ALREADY_COMPLETED") {
+      const couple = await coupleService.getState(req.auth);
+      res.json({ ok: true, couple });
+      return;
+    }
+    if (err instanceof CoupleError) {
+      res.status(err.status).json({ error: err.message, code: err.code });
+      return;
+    }
+    res.status(500).json({ error: "Không thể điểm danh Couple." });
   }
-  await admin.from("couple_links").update({
-    intimacy_points: (current.intimacy_points || 0) + 15,
-    last_daily_greeting_date: todayKey
-  }).eq("user_id", req.auth.userId);
-  res.json({ ok: true });
-});
-appRouter.post("/couple/flower", requireAuth, async (req, res) => {
-  const cost = 50;
-  const profile = req.auth.profile;
-  if (profile.gold < cost) {
-    res.status(400).json({ error: `Không đủ Vàng (cần ${cost}, hiện có ${profile.gold}).` });
-    return;
-  }
-  const { admin } = getSupabaseClients();
-  const { data: current } = await admin.from("couple_links").select("*").eq("user_id", req.auth.userId).maybeSingle();
-  if (!current || current.status !== "paired") {
-    res.status(400).json({ error: "Bạn chưa kết nối Couple." });
-    return;
-  }
-  const nextGold = Math.max(0, profile.gold - cost);
-  await Promise.all([
-    admin.from("profiles").update({ gold: nextGold }).eq("id", req.auth.userId),
-    admin.from("couple_links").update({ intimacy_points: (current.intimacy_points || 0) + 25 }).eq("user_id", req.auth.userId),
-    admin.from("transactions").insert({
-      user_id: req.auth.userId,
-      code: generateTxCode(),
-      type: "gift",
-      description: `Tặng hoa Couple cho ${current.partner_name}`,
-      amount_delta: -cost,
-      currency: "gold",
-      status: "success",
-      balance_after: nextGold
-    })
-  ]);
-  res.json({ ok: true, gold: nextGold });
 });
 appRouter.post("/notifications/read-all", requireAuth, async (req, res) => {
   const { admin } = getSupabaseClients();
@@ -1355,69 +1355,220 @@ appRouter.delete("/notifications/read", requireAuth, async (req, res) => {
 const ALLOWED_TIKTOK_HOSTS = new Set([
   "vt.tiktok.com",
   "vm.tiktok.com",
+  "t.tiktok.com",
   "tiktok.com",
   "www.tiktok.com",
   "m.tiktok.com"
 ]);
-function extractTikTokVideoIdFromUrl(urlStr) {
+function extractTikTokInfoFromUrl(urlStr) {
   try {
     const u = new URL(urlStr);
-    if (u.protocol !== "https:" || !ALLOWED_TIKTOK_HOSTS.has(u.hostname.toLowerCase())) return null;
-    const m = u.pathname.match(/\/(?:video|v|embed\/v2|player\/v1)\/(\d{15,22})/);
-    return m?.[1] || null;
+    if (u.protocol !== "https:" || !ALLOWED_TIKTOK_HOSTS.has(u.hostname.toLowerCase())) {
+      return null;
+    }
+    const pathMatch = u.pathname.match(/\/(?:video|photo|v|embed\/v2|player\/v1|share\/video)\/(\d{15,22})/);
+    const queryId = u.searchParams.get("item_id") || u.searchParams.get("share_item_id");
+    const id = pathMatch?.[1] || (queryId && /^\d{15,22}$/.test(queryId) ? queryId : null);
+    if (!id) return null;
+    const authorMatch = u.pathname.match(/\/(@[A-Za-z0-9_.]+)/);
+    return {
+      id,
+      author: authorMatch?.[1] || "",
+      url: `https://www.tiktok.com/${authorMatch?.[1] ? `${authorMatch[1]}/` : ""}video/${id}`
+    };
   } catch {
     return null;
   }
 }
+async function fetchTikTokOembed(targetUrl, signal) {
+  try {
+    const oembedUrl = `https://www.tiktok.com/oembed?url=${encodeURIComponent(targetUrl)}`;
+    const res = await fetch(oembedUrl, {
+      method: "GET",
+      signal,
+      headers: { "User-Agent": "Mozilla/5.0" }
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    if (!data || typeof data !== "object") return null;
+    const rawId = String(data.embed_product_id || "");
+    const htmlMatch = String(data.html || "").match(/player\/v1\/(\d{15,22})/);
+    const id = /^\d{15,22}$/.test(rawId) ? rawId : htmlMatch?.[1] || null;
+    if (!id) return null;
+    const title = typeof data.title === "string" ? data.title.trim() : "";
+    const author = typeof data.author_name === "string" ? data.author_name.trim() : "";
+    return { id, title, author };
+  } catch {
+    return null;
+  }
+}
+function cleanTikTokCaption(rawTitle, musicInfo, authorObj) {
+  const raw = String(rawTitle || "").replace(/\s+/g, " ").trim();
+  const withoutTags = raw.replace(/#[^\s#]+/g, " ").replace(/\s+/g, " ").trim().replace(/[♪🎵🎶|/\-–—,:;]+$/g, "").trim();
+  const musicTitle = String(musicInfo?.title || "").trim();
+  const musicAuthor = String(musicInfo?.author || "").trim();
+  const isGenericSound = /^(?:original sound|nhạc nền|âm thanh gốc|sonido original|som original|suara asli|оригинальный звук)/i.test(musicTitle);
+
+  if (withoutTags && withoutTags.length >= 2) {
+    return withoutTags.slice(0, 64);
+  }
+  if (musicTitle && !isGenericSound) {
+    return musicAuthor && !musicTitle.toLowerCase().includes(musicAuthor.toLowerCase())
+      ? `${musicTitle} — ${musicAuthor}`.slice(0, 64)
+      : musicTitle.slice(0, 64);
+  }
+  const tagWords = raw.replace(/#/g, " ").replace(/\s+/g, " ").trim();
+  if (tagWords && tagWords.length >= 2) {
+    return tagWords.slice(0, 64);
+  }
+  if (musicAuthor) return musicAuthor.slice(0, 64);
+  const nick = String(authorObj?.nickname || "").trim();
+  if (nick) return nick.slice(0, 64);
+  return "";
+}
+function isSafeHttpsAudioUrl(urlStr) {
+  try {
+    const u = new URL(String(urlStr || "").trim());
+    return u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+async function fetchTikTokViaTikwm(targetUrl, signal) {
+  try {
+    const endpoint = `https://www.tikwm.com/api/?url=${encodeURIComponent(targetUrl)}`;
+    const res = await fetch(endpoint, {
+      method: "GET",
+      signal,
+      headers: { "User-Agent": "Mozilla/5.0" }
+    });
+    if (!res.ok) return null;
+    const json = await res.json().catch(() => null);
+    if (!json || json.code !== 0 || !json.data || typeof json.data !== "object") return null;
+    const d = json.data;
+    const id = /^\d{15,22}$/.test(String(d.id || "")) ? String(d.id) : null;
+    const rawAudio = d.music || d.music_info?.play || "";
+    const audioUrl = isSafeHttpsAudioUrl(rawAudio) ? String(rawAudio) : "";
+    const authorNick = String(d.author?.nickname || "").trim();
+    const authorHandle = d.author?.unique_id ? `@${String(d.author.unique_id).trim()}` : "";
+    const author = authorNick || authorHandle;
+    const title = cleanTikTokCaption(d.title, d.music_info, d.author);
+    const url = authorHandle && id
+      ? `https://www.tiktok.com/${authorHandle}/video/${id}`
+      : id
+        ? `https://www.tiktok.com/video/${id}`
+        : targetUrl;
+    if (!id && !audioUrl) return null;
+    return { id, url, title, author, audioUrl };
+  } catch {
+    return null;
+  }
+}
+async function fetchTikTokBotCreator(targetUrl, signal) {
+  try {
+    const res = await fetch(targetUrl, {
+      method: "GET",
+      signal,
+      headers: { "User-Agent": "facebookexternalhit/1.1" }
+    });
+    if (!res.ok) return "";
+    const html = await res.text();
+    const m = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const rawTitle = (m?.[1] || "").trim();
+    const dotMatch = rawTitle.match(/TikTok\s*[·•-]\s*(.+)$/i);
+    return dotMatch?.[1]?.trim() || "";
+  } catch {
+    return "";
+  }
+}
 appRouter.get("/tiktok-resolve", async (req, res) => {
-  const raw = String(req.query.url || "").trim();
-  if (!raw || raw.length > 500) {
-    res.status(400).json({ error: "Link TikTok không hợp lệ." });
+  const rawInput = String(req.query.url || "").trim();
+  const urlMatch = rawInput.match(/https?:\/\/[^\s"'<>]+/i);
+  const candidate = urlMatch ? urlMatch[0] : /^[a-z0-9.-]*tiktok\.com\//i.test(rawInput) ? `https://${rawInput}` : rawInput;
+  if (!candidate || candidate.length > 500) {
+    res.status(400).json({ error: "Hãy sao chép nguyên liên kết TikTok rồi dán vào đây nhé." });
     return;
   }
   let currentUrl;
   try {
-    const parsed = new URL(raw);
+    const parsed = new URL(candidate);
     if (parsed.protocol !== "https:" || !ALLOWED_TIKTOK_HOSTS.has(parsed.hostname.toLowerCase())) {
-      res.status(400).json({ error: "Chỉ hỗ trợ link https từ TikTok." });
+      res.status(400).json({ error: "Chỉ hỗ trợ liên kết từ TikTok." });
       return;
     }
     currentUrl = parsed.toString();
   } catch {
-    res.status(400).json({ error: "Link TikTok không hợp lệ." });
-    return;
-  }
-  const directId = extractTikTokVideoIdFromUrl(currentUrl);
-  if (directId) {
-    res.json({ ok: true, id: directId, url: `https://www.tiktok.com/video/${directId}` });
+    res.status(400).json({ error: "Liên kết TikTok chưa đúng định dạng." });
     return;
   }
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 5000);
+  const timeoutId = setTimeout(() => controller.abort(), 7500);
   try {
-    for (let hop = 0; hop < 4; hop++) {
-      const response = await fetch(currentUrl, {
-        method: "GET",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: { "User-Agent": "Mozilla/5.0" }
-      });
-      const loc = response.headers.get("location");
-      if (!loc || response.status < 300 || response.status >= 400) break;
-      const nextUrl = new URL(loc, currentUrl);
-      if (nextUrl.protocol !== "https:" || !ALLOWED_TIKTOK_HOSTS.has(nextUrl.hostname.toLowerCase())) {
-        break;
-      }
-      currentUrl = nextUrl.toString();
-      const foundId = extractTikTokVideoIdFromUrl(currentUrl);
-      if (foundId) {
-        res.json({ ok: true, id: foundId, url: `https://www.tiktok.com/video/${foundId}` });
-        return;
+    const direct = extractTikTokInfoFromUrl(currentUrl);
+    if (!direct) {
+      for (let hop = 0; hop < 6; hop++) {
+        const response = await fetch(currentUrl, {
+          method: "GET",
+          redirect: "manual",
+          signal: controller.signal,
+          headers: { "User-Agent": "Mozilla/5.0" }
+        });
+        const loc = response.headers.get("location");
+        if (!loc || response.status < 300 || response.status >= 400) break;
+        const nextUrl = new URL(loc, currentUrl);
+        if (nextUrl.protocol !== "https:" || !ALLOWED_TIKTOK_HOSTS.has(nextUrl.hostname.toLowerCase())) {
+          break;
+        }
+        currentUrl = nextUrl.toString();
+        if (extractTikTokInfoFromUrl(currentUrl)) break;
       }
     }
-    res.status(404).json({ error: "Không lấy được mã ID video từ link rút gọn này." });
+    const resolvedInfo = extractTikTokInfoFromUrl(currentUrl);
+    const lookupUrl = resolvedInfo?.url || currentUrl;
+    const tikwm = await fetchTikTokViaTikwm(lookupUrl, controller.signal);
+    if (tikwm?.id || tikwm?.audioUrl) {
+      res.json({
+        ok: true,
+        id: tikwm.id || resolvedInfo?.id || "",
+        url: tikwm.url || lookupUrl,
+        author: tikwm.author || resolvedInfo?.author || "",
+        title: tikwm.title || "",
+        audioUrl: tikwm.audioUrl || ""
+      });
+      return;
+    }
+    if (resolvedInfo) {
+      const [meta, botCreator] = await Promise.all([
+        fetchTikTokOembed(resolvedInfo.url, controller.signal),
+        fetchTikTokBotCreator(resolvedInfo.url, controller.signal)
+      ]);
+      res.json({
+        ok: true,
+        id: resolvedInfo.id,
+        url: resolvedInfo.url,
+        author: meta?.author || botCreator || resolvedInfo.author,
+        title: meta?.title || "",
+        audioUrl: ""
+      });
+      return;
+    }
+    const oembedFallback = await fetchTikTokOembed(currentUrl, controller.signal);
+    if (oembedFallback?.id) {
+      res.json({
+        ok: true,
+        id: oembedFallback.id,
+        url: `https://www.tiktok.com/video/${oembedFallback.id}`,
+        author: oembedFallback.author,
+        title: oembedFallback.title,
+        audioUrl: ""
+      });
+      return;
+    }
+    res.status(404).json({
+      error: "Không mở được link TikTok này (link có thể bị thiếu ký tự hoặc video không công khai). Bạn hãy bấm Sao chép liên kết lại rồi dán vào nhé."
+    });
   } catch {
-    res.status(502).json({ error: "Không kết nối được tới TikTok để phân giải link." });
+    res.status(502).json({ error: "Không kết nối được tới TikTok. Bạn thử lại sau vài giây nhé." });
   } finally {
     clearTimeout(timeoutId);
   }

@@ -1,9 +1,37 @@
 import { APP_CONFIG } from "../config/appConfig";
-import { INITIAL_MINTORI_STATE } from "../data/mockSeed";
+import { DEFAULT_CHARACTER_AVATARS, INITIAL_MINTORI_STATE } from "../data/mockSeed";
 import { safeReadStorage, safeWriteStorage } from "./storageService";
+const VALID_DEFAULT_AVATAR_URLS = new Set(Object.values(DEFAULT_CHARACTER_AVATARS));
+function getDefaultAvatarForCharacter(char) {
+  if (!char || typeof char !== "object") return "";
+  const id = String(char.id || "");
+  if (DEFAULT_CHARACTER_AVATARS[id]) return DEFAULT_CHARACTER_AVATARS[id];
+  const name = String(char.name || "").toLowerCase();
+  if (name.includes("sora")) return DEFAULT_CHARACTER_AVATARS.char_sora;
+  if (name.includes("kuro")) return DEFAULT_CHARACTER_AVATARS.char_kuro;
+  if (name.includes("mei")) return DEFAULT_CHARACTER_AVATARS.char_mei;
+  if (name.includes("lumina")) return DEFAULT_CHARACTER_AVATARS.char_lumina;
+  if (name.includes("hộp nhạc") || name.includes("hop nhac") || name.includes("mino") || char.type === "html") {
+    return DEFAULT_CHARACTER_AVATARS.char_mino_card;
+  }
+  return "";
+}
+function repairCharactersAvatars(characters) {
+  return characters.map((char) => {
+    const raw = String(char?.avatarUrl || "").trim();
+    const fallback = getDefaultAvatarForCharacter(char);
+    if (!fallback) return char;
+    const isStaleLocalAsset = raw.startsWith("/src/assets/images/") && !VALID_DEFAULT_AVATAR_URLS.has(raw);
+    if (!raw || isStaleLocalAsset) {
+      return { ...char, avatarUrl: fallback };
+    }
+    return char;
+  });
+}
 function mergeWithDefaults(partial) {
   const safeDiamonds = typeof partial.wallet?.diamonds === "number" && partial.wallet.diamonds >= 0 ? Math.floor(partial.wallet.diamonds) : INITIAL_MINTORI_STATE.wallet.diamonds;
   const safeGold = typeof partial.wallet?.gold === "number" && partial.wallet.gold >= 0 ? Math.floor(partial.wallet.gold) : INITIAL_MINTORI_STATE.wallet.gold;
+  const rawChars = Array.isArray(partial.characters) && partial.characters.length > 0 ? partial.characters : INITIAL_MINTORI_STATE.characters;
   return {
     activeTab: partial.activeTab ?? INITIAL_MINTORI_STATE.activeTab,
     user: {
@@ -19,7 +47,7 @@ function mergeWithDefaults(partial) {
       ...partial.settings ?? {}
     },
     notifications: Array.isArray(partial.notifications) ? partial.notifications : INITIAL_MINTORI_STATE.notifications,
-    characters: Array.isArray(partial.characters) && partial.characters.length > 0 ? partial.characters : INITIAL_MINTORI_STATE.characters,
+    characters: repairCharactersAvatars(rawChars),
     favoriteCharacterIds: Array.isArray(partial.favoriteCharacterIds) ? partial.favoriteCharacterIds : INITIAL_MINTORI_STATE.favoriteCharacterIds,
     likedCharacterIds: Array.isArray(partial.likedCharacterIds) ? partial.likedCharacterIds : INITIAL_MINTORI_STATE.likedCharacterIds,
     conversations: partial.conversations && typeof partial.conversations === "object" ? partial.conversations : INITIAL_MINTORI_STATE.conversations,

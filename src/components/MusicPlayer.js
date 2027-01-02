@@ -8,28 +8,54 @@ const MUSIC_PREFS_KEY = "mintori_music_prefs_v2";
 const FEATURED_TIKTOK_TRACKS = [
   {
     id: "7705773915452280065",
-    title: "Tinh Vệ",
+    title: "Tinh Vệ / 精卫 Melody",
     url: "https://www.tiktok.com/@midnightmusicvn/video/7705773915452280065"
   }
 ];
 
-function extractTikTokId(input) {
-  const s = String(input || "").trim();
-  if (/^\d{15,22}$/.test(s)) return { id: s, isShortLink: false };
+function extractTikTokInput(input) {
+  const text = String(input || "").trim();
+  if (/^\d{15,22}$/.test(text)) {
+    return { id: text, isShortLink: false, cleanUrl: `https://www.tiktok.com/video/${text}`, author: "" };
+  }
+  const urlMatch = text.match(/https?:\/\/[^\s"'<>]+/i);
+  const candidate = urlMatch
+    ? urlMatch[0]
+    : /^(?:vt|vm|www|m)?\.?tiktok\.com\//i.test(text)
+      ? `https://${text}`
+      : text;
   try {
-    const url = new URL(s);
+    const url = new URL(candidate);
     const host = url.hostname.replace(/^www\./, "").toLowerCase();
-    if (host === "vt.tiktok.com" || host === "vm.tiktok.com") {
-      return { id: null, isShortLink: true };
+    if (host === "vt.tiktok.com" || host === "vm.tiktok.com" || host === "t.tiktok.com") {
+      return { id: null, isShortLink: true, cleanUrl: url.toString(), author: "" };
     }
     if (host === "tiktok.com" || host === "m.tiktok.com") {
-      const m = url.pathname.match(/\/(?:video|v|embed\/v2|player\/v1)\/(\d{15,22})/);
-      if (m?.[1]) return { id: m[1], isShortLink: false };
+      if (url.pathname.startsWith("/t/")) {
+        return { id: null, isShortLink: true, cleanUrl: url.toString(), author: "" };
+      }
+      const m = url.pathname.match(/\/(?:video|photo|v|embed\/v2|player\/v1|share\/video)\/(\d{15,22})/);
+      const queryId = url.searchParams.get("item_id") || url.searchParams.get("share_item_id");
+      const id = m?.[1] || (queryId && /^\d{15,22}$/.test(queryId) ? queryId : null);
+      if (id) {
+        const authorMatch = url.pathname.match(/\/(@[A-Za-z0-9_.]+)/);
+        return { id, isShortLink: false, cleanUrl: url.toString(), author: authorMatch?.[1] || "" };
+      }
     }
   } catch {
-    return { id: null, isShortLink: false };
+    return { id: null, isShortLink: false, cleanUrl: "", author: "" };
   }
-  return { id: null, isShortLink: false };
+  return { id: null, isShortLink: false, cleanUrl: "", author: "" };
+}
+
+function buildTrackLabel(title, author, fallbackLabel = "", fallbackIndex = 1) {
+  const cleanTitle = String(title || "").trim();
+  if (cleanTitle) return cleanTitle.slice(0, 48);
+  const cleanFallback = String(fallbackLabel || "").trim();
+  if (cleanFallback) return cleanFallback.slice(0, 48);
+  const cleanAuthor = String(author || "").trim();
+  if (cleanAuthor) return `Nhạc từ ${cleanAuthor}`;
+  return `Bài nhạc TikTok #${fallbackIndex}`;
 }
 
 function isDirectAudioUrl(input) {
@@ -157,12 +183,14 @@ export function mountMusicPlayer() {
   function stopAll() {
     stopSynthTrack();
     if (localAudio) {
+      localAudio.onerror = null;
       localAudio.pause();
       localAudio.currentTime = 0;
     }
     mode = "idle";
     activeId = null;
     activeLabel = "Đã tạm dừng";
+    ttLoading = false;
   }
 
   function startSynth(trackId) {
@@ -177,16 +205,88 @@ export function mountMusicPlayer() {
     render();
   }
 
-  function startTikTok(id, label, originalUrl) {
+  function startTikTokEmbed(id, label, originalUrl) {
     stopSynthTrack();
     if (localAudio) localAudio.pause();
     mode = "tiktok";
     activeId = id;
-    activeLabel = label || `Nhạc TikTok (${id.slice(-6)})`;
+    activeLabel = label || `Bài nhạc TikTok`;
     ttError = "";
     ttLoading = false;
     saveTikTokItem(id, activeLabel, originalUrl);
     render();
+  }
+
+  function startTikTokAudio(id, label, originalUrl, audioUrl) {
+    stopSynthTrack();
+    if (localUrl) {
+      URL.revokeObjectURL(localUrl);
+      localUrl = null;
+    }
+    if (!localAudio) {
+      localAudio = new Audio();
+      localAudio.loop = true;
+    }
+    localAudio.onerror = () => {
+      if (mode === "tiktok_audio" && activeId === id) {
+        startTikTokEmbed(id, label, originalUrl);
+      }
+    };
+    localAudio.src = audioUrl;
+    localAudio.volume = volume;
+    mode = "tiktok_audio";
+    activeId = id;
+    activeLabel = label || "Nhạc TikTok";
+    ttError = "";
+    ttLoading = false;
+    saveTikTokItem(id, activeLabel, originalUrl);
+    render();
+    localAudio.play().catch(() => {
+      if (mode === "tiktok_audio" && activeId === id) {
+        ttError = "Trình duyệt chặn tự phát âm thanh nền; thử bấm Phát lại bài này một lần nữa nhé.";
+        render();
+      }
+    });
+  }
+
+  async function resolveAndPlayTikTok(targetUrl, fallbackId = "", fallbackLabel = "") {
+    if (ttLoading) return;
+    ttLoading = true;
+    ttError = "";
+    render();
+    const nextIdx = savedTikTokList.length + 1;
+    try {
+      const res = await fetch(`/api/tiktok-resolve?url=${encodeURIComponent(targetUrl)}`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && (data?.id || data?.audioUrl)) {
+        const finalId = String(data.id || fallbackId || "");
+        const finalUrl = String(data.url || targetUrl);
+        const label = buildTrackLabel(data.title, data.author, fallbackLabel, nextIdx);
+        if (data.audioUrl) {
+          startTikTokAudio(finalId || finalUrl, label, finalUrl, String(data.audioUrl));
+          return;
+        }
+        if (finalId) {
+          startTikTokEmbed(finalId, label, finalUrl);
+          return;
+        }
+      }
+      if (fallbackId) {
+        startTikTokEmbed(fallbackId, fallbackLabel || `Bài nhạc TikTok #${nextIdx}`, targetUrl);
+        return;
+      }
+      ttLoading = false;
+      ttError = data?.error || "Không mở được link TikTok này. Bạn bấm Sao chép liên kết lại rồi dán vào nhé.";
+      render();
+    } catch {
+      if (fallbackId) {
+        startTikTokEmbed(fallbackId, fallbackLabel || `Bài nhạc TikTok #${nextIdx}`, targetUrl);
+        return;
+      }
+      ttLoading = false;
+      ttError = "Không kết nối được máy chủ để lấy nhạc TikTok.";
+      render();
+    }
   }
 
   function startDirectAudioUrl(audioUrl) {
@@ -199,6 +299,7 @@ export function mountMusicPlayer() {
       localAudio = new Audio();
       localAudio.loop = true;
     }
+    localAudio.onerror = null;
     localAudio.src = audioUrl;
     localAudio.volume = volume;
     localAudio.play().catch(() => {
@@ -229,6 +330,7 @@ export function mountMusicPlayer() {
       localAudio = new Audio();
       localAudio.loop = true;
     }
+    localAudio.onerror = null;
     localAudio.src = localUrl;
     localAudio.volume = volume;
     localAudio.play().catch(() => {});
@@ -241,26 +343,27 @@ export function mountMusicPlayer() {
 
   function render() {
     const isPlaying = mode !== "idle";
+    const isTikTokActive = (id) => (mode === "tiktok" || mode === "tiktok_audio") && activeId === id;
 
     const nowBarHtml = isPlaying
       ? `<div class="mp-now-bar">
           ${mode === "tiktok" ? `<span>${iconSvg("music", 14)}</span>` : `<div class="mp-eq" aria-hidden="true"><span></span><span></span><span></span></div>`}
           <span class="mp-now-bar-title">${escapeHtml(mode === "tiktok" ? `${activeLabel} — bấm Play ở khung trên` : activeLabel)}</span>
-          <button type="button" class="btn btn-outline btn-sm" data-mp-action="stop" aria-label="Đóng bài">${iconSvg("x", 13)}</button>
+          <button type="button" class="btn btn-outline btn-sm" data-mp-action="stop" aria-label="Dừng bài">${iconSvg("x", 13)}</button>
         </div>`
       : "";
 
     const featuredHtml = FEATURED_TIKTOK_TRACKS.map(
-      (item) => `<button type="button" class="mp-track-btn ${mode === "tiktok" && activeId === item.id ? "is-active" : ""}" data-mp-tt="${escapeAttr(item.id)}" data-mp-tt-url="${escapeAttr(item.url)}" data-mp-label="${escapeAttr(item.title)}">
-        <span>${iconSvg(mode === "tiktok" && activeId === item.id ? "pause" : "play", 13)}</span>
+      (item) => `<button type="button" class="mp-track-btn ${isTikTokActive(item.id) ? "is-active" : ""}" data-mp-tt="${escapeAttr(item.id)}" data-mp-tt-url="${escapeAttr(item.url)}" data-mp-label="${escapeAttr(item.title)}">
+        <span>${iconSvg(isTikTokActive(item.id) ? "pause" : "play", 13)}</span>
         <span class="mp-track-name">${escapeHtml(item.title)}</span>
       </button>`
     ).join("");
 
     const savedPresetHtml = savedTikTokList
       .map(
-        (item) => `<button type="button" class="mp-track-btn ${mode === "tiktok" && activeId === item.id ? "is-active" : ""}" data-mp-tt="${escapeAttr(item.id)}" data-mp-tt-url="${escapeAttr(item.url)}" data-mp-label="${escapeAttr(item.title)}">
-          <span>${iconSvg(mode === "tiktok" && activeId === item.id ? "pause" : "play", 13)}</span>
+        (item) => `<button type="button" class="mp-track-btn ${isTikTokActive(item.id) ? "is-active" : ""}" data-mp-tt="${escapeAttr(item.id)}" data-mp-tt-url="${escapeAttr(item.url)}" data-mp-label="${escapeAttr(item.title)}">
+          <span>${iconSvg(isTikTokActive(item.id) ? "pause" : "play", 13)}</span>
           <span class="mp-track-name">${escapeHtml(item.title)}</span>
         </button>`
       )
@@ -281,7 +384,7 @@ export function mountMusicPlayer() {
               <div class="mp-panel-head">
                 <div class="mp-title-wrap">
                   <strong class="mp-heading">Nghe nhạc Mintori</strong>
-                  <span class="mp-now-playing">${mode === "tiktok" ? "Video nhúng TikTok" : "Phát âm thanh nền"}</span>
+                  <span class="mp-now-playing">${ttLoading ? "Đang lấy nhạc TikTok..." : mode === "tiktok" ? "Video nhúng TikTok" : "Phát âm thanh nền"}</span>
                 </div>
                 <button type="button" class="btn btn-outline btn-sm" data-mp-action="close" aria-label="Thu gọn">${iconSvg("x", 14)}</button>
               </div>
@@ -298,7 +401,7 @@ export function mountMusicPlayer() {
                 ${featuredHtml}
                 ${savedPresetHtml}
                 <form class="mp-yt-form" data-mp-tt-form>
-                  <input class="input-field input-compact" data-mp-tt-input placeholder="Dán link TikTok hoặc link .mp3..." value="${escapeAttr(savedCustomInput)}" />
+                  <input class="input-field input-compact" data-mp-tt-input placeholder="Dán link TikTok đã sao chép hoặc .mp3..." value="${escapeAttr(savedCustomInput)}" />
                   <button type="submit" class="btn btn-primary btn-sm" ${ttLoading ? "disabled" : ""}>${ttLoading ? "..." : "Phát"}</button>
                 </form>
                 ${ttError ? `<p class="text-danger text-xs-muted no-margin">${escapeHtml(ttError)}</p>` : ""}
@@ -352,11 +455,15 @@ export function mountMusicPlayer() {
     }
     const ttBtn = target.closest("[data-mp-tt]");
     if (ttBtn?.dataset.mpTt) {
-      if (mode === "tiktok" && activeId === ttBtn.dataset.mpTt) {
+      if ((mode === "tiktok" || mode === "tiktok_audio") && activeId === ttBtn.dataset.mpTt) {
         stopAll();
         render();
       } else {
-        startTikTok(ttBtn.dataset.mpTt, ttBtn.dataset.mpLabel, ttBtn.dataset.mpTtUrl);
+        void resolveAndPlayTikTok(
+          ttBtn.dataset.mpTtUrl || `https://www.tiktok.com/video/${ttBtn.dataset.mpTt}`,
+          ttBtn.dataset.mpTt,
+          ttBtn.dataset.mpLabel || ""
+        );
       }
       return;
     }
@@ -383,34 +490,12 @@ export function mountMusicPlayer() {
       startDirectAudioUrl(raw);
       return;
     }
-    const { id, isShortLink } = extractTikTokId(raw);
-    if (id) {
-      const fullUrl = /^https?:\/\//i.test(raw) ? raw : `https://www.tiktok.com/video/${id}`;
-      startTikTok(id, `Nhạc TikTok (${id.slice(-6)})`, fullUrl);
+    const { id, isShortLink, cleanUrl } = extractTikTokInput(raw);
+    if ((id || isShortLink) && cleanUrl) {
+      await resolveAndPlayTikTok(cleanUrl, id || "", "");
       return;
     }
-    if (isShortLink) {
-      ttLoading = true;
-      ttError = "";
-      render();
-      try {
-        const res = await fetch(`/api/tiktok-resolve?url=${encodeURIComponent(raw)}`);
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data?.id) {
-          startTikTok(String(data.id), `Nhạc TikTok (${String(data.id).slice(-6)})`, String(data.url || raw));
-          return;
-        }
-        ttLoading = false;
-        ttError = data?.error || "Chưa lấy được mã ID từ link rút gọn.";
-        render();
-      } catch {
-        ttLoading = false;
-        ttError = "Không kết nối được máy chủ để đổi link rút gọn.";
-        render();
-      }
-      return;
-    }
-    ttError = "Link không hợp lệ. Dán link TikTok, mã ID video hoặc link file .mp3/.m4a/.ogg.";
+    ttError = "Hãy sao chép liên kết từ TikTok rồi dán vào đây (hoặc dán link file .mp3).";
     render();
   });
 

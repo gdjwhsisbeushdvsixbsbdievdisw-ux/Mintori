@@ -1,7 +1,22 @@
 import { escapeAttr, escapeHtml, formatNumberVi, sanitizeUrl } from "../app/dom";
 import { iconSvg } from "../app/icons";
 import { renderTemplate } from "../app/template";
+import { DEFAULT_CHARACTER_AVATARS } from "../data/mockSeed";
 import cardTemplate from "../templates/character-card.html?raw";
+
+function resolveBuiltinAvatarFallback(character) {
+  if (!character) return "";
+  if (DEFAULT_CHARACTER_AVATARS[character.id]) return DEFAULT_CHARACTER_AVATARS[character.id];
+  const name = String(character.name || "").toLowerCase();
+  if (name.includes("sora")) return DEFAULT_CHARACTER_AVATARS.char_sora;
+  if (name.includes("kuro")) return DEFAULT_CHARACTER_AVATARS.char_kuro;
+  if (name.includes("mei")) return DEFAULT_CHARACTER_AVATARS.char_mei;
+  if (name.includes("lumina")) return DEFAULT_CHARACTER_AVATARS.char_lumina;
+  if (name.includes("hộp nhạc") || name.includes("hop nhac") || name.includes("mino") || character.type === "html") {
+    return DEFAULT_CHARACTER_AVATARS.char_mino_card;
+  }
+  return "";
+}
 
 export const CHAR_CATEGORIES = [
   "Tất cả",
@@ -14,14 +29,16 @@ export const CHAR_CATEGORIES = [
 
 export function renderCharacterCardHtml(opts) {
   const { character, isFavorite, isLiked, extraFooterHtml } = opts;
-  const imgSrc = sanitizeUrl(character.avatarUrl);
+  const fallbackSrc = resolveBuiltinAvatarFallback(character);
+  const imgSrc = sanitizeUrl(character.avatarUrl) || fallbackSrc;
   const fallbackInner = `
     ${iconSvg(character.type === "html" ? "code2" : "sparkles", 28)}
     <span>${character.type === "html" ? "HTML" : escapeHtml(character.category)}</span>
   `;
+  const fallbackAttr = fallbackSrc && imgSrc !== fallbackSrc ? ` data-fallback-src="${escapeAttr(fallbackSrc)}"` : "";
   const mediaHtml = imgSrc
     ? `<div class="img-wrap-fallback">
-        <img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(character.name)}" loading="lazy" referrerpolicy="no-referrer" data-fallback-img="1" />
+        <img src="${escapeAttr(imgSrc)}" alt="${escapeAttr(character.name)}" loading="lazy" referrerpolicy="no-referrer" data-fallback-img="1"${fallbackAttr} />
         <div class="char-card-fallback">${fallbackInner}</div>
       </div>`
     : `<div class="char-card-fallback">${fallbackInner}</div>`;

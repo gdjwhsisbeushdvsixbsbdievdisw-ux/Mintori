@@ -258,11 +258,28 @@ export type CoupleStatus = 'single' | 'outgoing_pending' | 'incoming_pending' | 
 
 export interface CoupleState {
   status: CoupleStatus;
+  coupleId?: string | null;
   partnerName: string;
   partnerHandle: string;
   intimacyPoints: number;
+  xp?: number;
+  level?: number;
+  levelName?: string;
+  levelBadge?: string;
+  nextLevel?: { level: number; name: string; minXp: number } | null;
+  progressPct?: number;
+  xpToNext?: number;
+  streakDays?: number;
   pairedAt: string | null;
   lastDailyGreetingDate: string | null;
+  members?: Array<{ userId: string; name: string; handle: string; avatarUrl?: string | null; role: string; joinedAt?: string }>;
+  selfMember?: { userId: string; name: string; handle: string; avatarUrl?: string | null; role: string; joinedAt?: string } | null;
+  partnerMember?: { userId: string; name: string; handle: string; avatarUrl?: string | null; role: string; joinedAt?: string } | null;
+  incomingInvites?: Array<{ id: string; senderId?: string; senderName: string; senderHandle: string; createdAt?: string }>;
+  outgoingInvite?: { id: string; recipientName: string; recipientHandle: string; createdAt?: string } | null;
+  tasks?: Array<Record<string, unknown>>;
+  achievements?: Array<Record<string, unknown>>;
+  history?: Array<Record<string, unknown>>;
 }
 
 export interface CouponItem {

@@ -2,6 +2,7 @@ import { PRESET_AVATARS } from "../data/mockSeed";
 import { escapeAttr, escapeHtml, sanitizeUrl } from "../app/dom";
 import { iconSvg } from "../app/icons";
 import { parseTemplateBundle, renderTemplate } from "../app/template";
+import { listCharacterDrafts, MAX_CREATOR_DRAFTS, saveCharacterDraft } from "../services/creatorAnalytics";
 import { safeReadStorage, safeWriteStorage } from "../services/storageService";
 import createBundle from "../templates/create-character.html?raw";
 
@@ -96,10 +97,12 @@ function getDefaultDraft() {
 
 class CreateCharacterPage {
   constructor() {
-    const savedDraft = safeReadStorage(DRAFT_STORAGE_KEY, null);
+    const savedRes = safeReadStorage(DRAFT_STORAGE_KEY, null);
+    const savedDraft = savedRes?.data && typeof savedRes.data === "object" ? savedRes.data : null;
+    this.activeDraftId = savedDraft?.draftId ? String(savedDraft.draftId) : "";
     this.state = {
       ...getDefaultDraft(),
-      ...(savedDraft && typeof savedDraft === "object" ? savedDraft : {})
+      ...(savedDraft || {})
     };
     if (!Array.isArray(this.state.tags)) {
       this.state.tags = ["Thân thiện", "Tích cực"];
@@ -123,12 +126,59 @@ class CreateCharacterPage {
     this.submitting = false;
     this.htmlPreviewTimer = null;
     this.autosaveTimer = null;
+    this.needsFullRehydrate = false;
     this.bound = false;
     this.props = null;
   }
 
   persistDraft() {
-    safeWriteStorage(DRAFT_STORAGE_KEY, this.state);
+    safeWriteStorage(DRAFT_STORAGE_KEY, {
+      ...this.state,
+      draftId: this.activeDraftId || ""
+    });
+  }
+
+  loadDraft(draft) {
+    if (!draft || typeof draft !== "object") return;
+    this.activeDraftId = String(draft.draftId || "");
+    this.state = {
+      ...getDefaultDraft(),
+      ...draft
+    };
+    if (!Array.isArray(this.state.tags)) {
+      this.state.tags = ["Thân thiện", "Tích cực"];
+    }
+    this.createdChar = null;
+    this.errorMsg = null;
+    this.openSections.basic = true;
+    this.openSections.decorator = this.state.charType === "html";
+    this.needsFullRehydrate = true;
+    this.persistDraft();
+  }
+
+  saveToDraftsLibrary(container) {
+    const res = saveCharacterDraft(this.state, this.activeDraftId);
+    this.activeDraftId = res.savedDraft.draftId;
+    this.persistDraft();
+    const countLabel = container?.querySelector("#cr-drafts-count-label");
+    if (countLabel) {
+      countLabel.textContent = `Bản nháp (${res.drafts.length}/${MAX_CREATOR_DRAFTS})`;
+    }
+    const badge = container?.querySelector("#cr-autosave-badge");
+    if (badge) {
+      badge.textContent = res.reachedLimit
+        ? `Kho nháp đã đầy ${MAX_CREATOR_DRAFTS}/${MAX_CREATOR_DRAFTS}`
+        : `Đã lưu vào Bản nháp (${res.drafts.length}/${MAX_CREATOR_DRAFTS})`;
+      if (this.autosaveTimer) window.clearTimeout(this.autosaveTimer);
+      this.autosaveTimer = window.setTimeout(() => {
+        badge.textContent = "Tự động lưu: bật";
+      }, 2200);
+    }
+    this.props?.onShowToast?.(
+      res.reachedLimit
+        ? `Đã đạt tối đa ${MAX_CREATOR_DRAFTS} bản nháp — hệ thống giữ 50 bản mới nhất.`
+        : `Đã lưu "${this.state.name.trim() || "Nhân vật chưa đặt tên"}" vào Bản nháp (${res.drafts.length}/${MAX_CREATOR_DRAFTS})`
+    );
   }
 
   scheduleDraftSave(container) {
@@ -400,12 +450,23 @@ class CreateCharacterPage {
       this.bound = true;
     }
 
+    const draftsCount = listCharacterDrafts().length;
+
     if (container.querySelector("#cr-page-root")) {
-      this.refreshView(container, "banners");
+      const countLabel = container.querySelector("#cr-drafts-count-label");
+      if (countLabel) countLabel.textContent = `Bản nháp (${draftsCount}/${MAX_CREATOR_DRAFTS})`;
+      if (this.needsFullRehydrate) {
+        this.needsFullRehydrate = false;
+        this.refreshView(container, "all");
+      } else {
+        this.refreshView(container, "banners");
+      }
       return;
     }
 
     container.innerHTML = renderTemplate(createTemplate, {
+      folderIcon: iconSvg("folderOpen", 14),
+      draftsCount: String(draftsCount),
       refreshIcon: iconSvg("refreshCw", 14),
       standardSelectedAttr: this.state.charType === "standard" ? "true" : "false",
       htmlSelectedAttr: this.state.charType === "html" ? "true" : "false",
@@ -629,9 +690,13 @@ class CreateCharacterPage {
             this.refreshView(container, "overlay");
             break;
           case "save-draft":
-            this.scheduleDraftSave(container);
+            this.saveToDraftsLibrary(container);
+            break;
+          case "open-drafts":
+            this.props?.onOpenCreatorDrafts?.();
             break;
           case "reset-draft":
+            this.activeDraftId = "";
             this.state = {
               ...getDefaultDraft(),
               charType: this.state.charType,
@@ -808,6 +873,7 @@ class CreateCharacterPage {
       this.submitting = false;
       if (saved) {
         this.createdChar = saved;
+        this.activeDraftId = "";
         this.state = {
           ...getDefaultDraft(),
           charType: s.charType,

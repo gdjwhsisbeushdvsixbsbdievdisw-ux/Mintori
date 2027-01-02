@@ -82,6 +82,7 @@ class MintoriApp {
     this.lastRenderedModal = "none";
     this.lastRenderedTab = null;
     this.walletInitialTab = "topup";
+    this.creatorInitialView = "home";
     this.selectedCharacter = null;
     this.searchQuery = "";
     this.toastMessage = null;
@@ -466,6 +467,10 @@ class MintoriApp {
     this.openWalletAt = (tab = "topup") => {
       this.walletInitialTab = tab;
       this.openModal("wallet");
+    };
+    this.openCreatorAt = (view = "home") => {
+      this.creatorInitialView = view;
+      this.openModal("creator");
     };
     this.handleSelectTab = (tab) => {
       if (tab === "messages") {
@@ -1446,155 +1451,113 @@ class MintoriApp {
       }));
       this.showToast("Đã gửi báo cáo tới quản trị viên");
     };
-    // Couple
-    this.handleSendCoupleInvite = async (partnerName, partnerHandle) => {
-      if (!this.requireServerAuth()) return;
-      if (this.supabaseConfigured) {
-        const res = await apiRequest("/api/couple/invite", {
-          method: "POST",
-          body: JSON.stringify({ partnerName, partnerHandle })
-        });
-        if (!res.ok) {
-          this.showToast(res.error || "Không thể gửi lời mời Couple.");
-          return;
-        }
-        await this.refreshBootstrap();
-        this.showToast(`Đã gửi lời mời Couple tới ${partnerName}`);
-        return;
+    // Couple (server-authoritative XP, gold, invites, tasks, achievements, history)
+    this.handleRefreshCouple = async () => {
+      if (!this.requireServerAuth()) return { ok: false, error: "Vui lòng đăng nhập." };
+      const res = await apiRequest("/api/couple/state");
+      if (!res.ok || !res.data?.couple) {
+        return { ok: false, error: res.error || "Không thể tải dữ liệu Couple." };
       }
-      this.setState((prev) => ({
-        ...prev,
-        couple: {
-          status: "outgoing_pending",
-          partnerName,
-          partnerHandle,
-          intimacyPoints: 0,
-          pairedAt: null,
-          lastDailyGreetingDate: null
-        }
-      }));
-      this.showToast(`Đã gửi lời mời Couple tới ${partnerName}`);
-    };
-    this.handleAcceptCoupleInvite = async () => {
-      if (!this.requireServerAuth()) return;
-      if (this.supabaseConfigured) {
-        const res = await apiRequest("/api/couple/accept", { method: "POST" });
-        if (!res.ok) {
-          this.showToast(res.error || "Không thể chấp nhận Couple.");
-          return;
-        }
-        await this.refreshBootstrap();
-        this.showToast("Chúc mừng! Hai bạn đã kết nối Couple (+20 điểm thân mật)");
-        return;
-      }
-      const todayLabel = (/* @__PURE__ */ new Date()).toLocaleDateString("vi-VN");
-      this.setState((prev) => ({
-        ...prev,
-        couple: {
-          ...prev.couple,
-          status: "paired",
-          intimacyPoints: Math.max(20, prev.couple.intimacyPoints),
-          pairedAt: todayLabel
-        }
-      }));
-      this.showToast("Chúc mừng! Hai bạn đã kết nối Couple (+20 điểm thân mật)");
-    };
-    this.handleDeclineOrCancelCouple = async () => {
-      if (!this.requireServerAuth()) return;
-      if (this.supabaseConfigured) {
-        const res = await apiRequest("/api/couple/decline", { method: "POST" });
-        if (!res.ok) {
-          this.showToast(res.error || "Không thể cập nhật trạng thái Couple.");
-          return;
-        }
-        await this.refreshBootstrap();
-        this.showToast("Đã cập nhật trạng thái Couple");
-        return;
-      }
-      this.setState((prev) => ({
-        ...prev,
-        couple: {
-          status: "single",
-          partnerName: "",
-          partnerHandle: "",
-          intimacyPoints: 0,
-          pairedAt: null,
-          lastDailyGreetingDate: null
-        }
-      }));
-      this.showToast("Đã cập nhật trạng thái Couple");
-    };
-    this.handleDailyCoupleGreeting = async () => {
-      if (!this.requireServerAuth()) return;
-      if (this.supabaseConfigured) {
-        const res = await apiRequest("/api/couple/greeting", { method: "POST" });
-        if (!res.ok) {
-          this.showToast(res.error || "Không thể gửi lời chúc.");
-          return;
-        }
-        await this.refreshBootstrap();
-        this.showToast("Đã gửi lời chúc Couple (+15 điểm thân mật)");
-        return;
-      }
-      const todayKey = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-      this.setState((prev) => {
-        if (prev.couple.lastDailyGreetingDate === todayKey) return prev;
-        return {
-          ...prev,
-          couple: {
-            ...prev.couple,
-            intimacyPoints: prev.couple.intimacyPoints + 15,
-            lastDailyGreetingDate: todayKey
-          }
-        };
-      });
-      this.showToast("Đã gửi lời chúc Couple (+15 điểm thân mật)");
-    };
-    this.handleSendCoupleFlower = async () => {
-      if (!this.requireServerAuth()) {
-        return { ok: false, error: "Vui lòng đăng nhập để tặng hoa." };
-      }
-      if (this.supabaseConfigured) {
-        const res = await apiRequest("/api/couple/flower", { method: "POST" });
-        if (!res.ok) {
-          return { ok: false, error: res.error || "Không thể tặng hoa Couple." };
-        }
-        await this.refreshBootstrap();
-        this.showToast("Đã tặng hoa Couple (+25 điểm thân mật)");
-        return { ok: true };
-      }
-      const cost = 50;
-      if (this.state.wallet.gold < cost) {
-        return {
-          ok: false,
-          error: `Không đủ Vàng (cần ${cost}, hiện có ${this.state.wallet.gold}).`
-        };
-      }
-      this.setState((prev) => {
-        const nextGold = Math.max(0, prev.wallet.gold - cost);
-        const tx = {
-          id: `tx_couple_${Date.now()}`,
-          code: generateTxCode(),
-          createdAt: formatDateTimeNow(),
-          type: "gift",
-          description: `Tặng hoa Couple cho ${prev.couple.partnerName}`,
-          amountDelta: -cost,
-          currency: "gold",
-          status: "success",
-          balanceAfter: nextGold
-        };
-        return {
-          ...prev,
-          wallet: { ...prev.wallet, gold: nextGold },
-          couple: {
-            ...prev.couple,
-            intimacyPoints: prev.couple.intimacyPoints + 25
-          },
-          transactions: [tx, ...prev.transactions]
-        };
-      });
-      this.showToast("Đã tặng hoa Couple (+25 điểm thân mật)");
+      this.setState((prev) => ({ ...prev, couple: res.data.couple }));
       return { ok: true };
+    };
+    this.handleSendCoupleInvite = async (partnerName, partnerHandle) => {
+      if (!this.requireServerAuth()) return { ok: false, error: "Vui lòng đăng nhập để gửi lời mời." };
+      const res = await apiRequest("/api/couple/invite", {
+        method: "POST",
+        body: JSON.stringify({ partnerName, partnerHandle })
+      });
+      if (!res.ok) {
+        const msg = res.error || "Không thể gửi lời mời Couple.";
+        this.showToast(msg);
+        return { ok: false, error: msg };
+      }
+      if (res.data?.couple) {
+        this.setState((prev) => ({ ...prev, couple: res.data.couple }));
+      }
+      void this.refreshBootstrap();
+      this.showToast(`Đã gửi lời mời Couple tới ${partnerName}`);
+      return { ok: true };
+    };
+    this.handleAcceptCoupleInvite = async (inviteId) => {
+      if (!this.requireServerAuth()) return { ok: false, error: "Vui lòng đăng nhập." };
+      const res = await apiRequest("/api/couple/accept", {
+        method: "POST",
+        body: JSON.stringify(inviteId ? { inviteId } : {})
+      });
+      if (!res.ok) {
+        const msg = res.error || "Không thể chấp nhận lời mời Couple.";
+        this.showToast(msg);
+        return { ok: false, error: msg };
+      }
+      await this.refreshBootstrap();
+      this.showToast("Chúc mừng! Hai bạn đã kết nối Couple thành công");
+      return { ok: true };
+    };
+    this.handleDeclineCoupleInvite = async (inviteId) => {
+      if (!this.requireServerAuth()) return { ok: false, error: "Vui lòng đăng nhập." };
+      const res = await apiRequest("/api/couple/decline", {
+        method: "POST",
+        body: JSON.stringify({ inviteId, mode: "decline" })
+      });
+      if (!res.ok) {
+        const msg = res.error || "Không thể từ chối lời mời.";
+        this.showToast(msg);
+        return { ok: false, error: msg };
+      }
+      await this.refreshBootstrap();
+      this.showToast("Đã từ chối lời mời kết nối");
+      return { ok: true };
+    };
+    this.handleCancelCoupleInvite = async (inviteId) => {
+      if (!this.requireServerAuth()) return { ok: false, error: "Vui lòng đăng nhập." };
+      const res = await apiRequest("/api/couple/decline", {
+        method: "POST",
+        body: JSON.stringify({ inviteId, mode: "cancel" })
+      });
+      if (!res.ok) {
+        const msg = res.error || "Không thể hủy lời mời.";
+        this.showToast(msg);
+        return { ok: false, error: msg };
+      }
+      await this.refreshBootstrap();
+      this.showToast("Đã hủy lời mời kết nối Couple");
+      return { ok: true };
+    };
+    this.handleDisconnectCouple = async () => {
+      if (!this.requireServerAuth()) return { ok: false, error: "Vui lòng đăng nhập." };
+      const res = await apiRequest("/api/couple/disconnect", { method: "POST" });
+      if (!res.ok) {
+        const msg = res.error || "Không thể ngắt kết nối Couple.";
+        this.showToast(msg);
+        return { ok: false, error: msg };
+      }
+      await this.refreshBootstrap();
+      this.showToast("Đã ngắt kết nối Couple");
+      return { ok: true };
+    };
+    this.handleCompleteCoupleTask = async (taskId, note = "") => {
+      if (!this.requireServerAuth()) return { ok: false, error: "Vui lòng đăng nhập để làm nhiệm vụ." };
+      const res = await apiRequest("/api/couple/tasks/complete", {
+        method: "POST",
+        body: JSON.stringify({ taskId, note })
+      });
+      if (!res.ok) {
+        const msg = res.error || "Không thể hoàn thành nhiệm vụ Couple.";
+        this.showToast(msg);
+        return { ok: false, error: msg };
+      }
+      if (res.data?.couple || typeof res.data?.gold === "number") {
+        this.setState((prev) => ({
+          ...prev,
+          couple: res.data.couple || prev.couple,
+          wallet: typeof res.data.gold === "number" ? { ...prev.wallet, gold: res.data.gold } : prev.wallet
+        }));
+      }
+      void this.refreshBootstrap();
+      const rw = res.data?.reward;
+      this.showToast(`+${rw?.xp || 0} XP · +${rw?.gold || 0} Vàng${rw?.leveledUp ? ` · Lên cấp ${rw.newLevel?.name}!` : ""}`);
+      return { ok: true, reward: rw };
     };
     this.handleDeleteForumPost = async (postId) => {
       if (!this.getRoleFlags().isModeratorOrAboveRole) return;
@@ -1941,6 +1904,12 @@ class MintoriApp {
       (event) => {
         const target = event.target;
         if (target?.tagName === "IMG" && target.hasAttribute("data-fallback-img")) {
+          const fallbackSrc = target.getAttribute("data-fallback-src");
+          if (fallbackSrc && target.getAttribute("data-retried") !== "1") {
+            target.setAttribute("data-retried", "1");
+            target.src = fallbackSrc;
+            return;
+          }
           target.closest(".img-wrap-fallback")?.classList.add("is-broken");
         }
       },
@@ -2071,12 +2040,18 @@ class MintoriApp {
         this.creatorModal.render(this.overlaySlot, {
           open: false,
           onClose: noopVoid,
+          user: this.state.user,
           creator: this.state.creator,
           userRole: this.state.user.role,
           createdCharacters: [],
+          allCharacters: [],
+          initialView: "home",
           onApplyCreator: noopVoid,
           onApproveCreatorDemo: noopVoid,
-          onClaimCreatorEarnings: async () => false
+          onClaimCreatorEarnings: async () => false,
+          onGoCreate: noopVoid,
+          onOpenDraftInCreate: noopVoid,
+          onOpenCharacterDetail: noopVoid
         });
         break;
       case "forum":
@@ -2096,14 +2071,16 @@ class MintoriApp {
           open: false,
           onClose: noopVoid,
           couple: this.state.couple,
+          user: this.state.user,
           wallet: this.state.wallet,
-          onSendInvite: noopVoid,
-          onAcceptInvite: noopVoid,
-          onDeclineInvite: noopVoid,
-          onCancelOrBreakup: noopVoid,
-          onSimulatePartnerAccept: noopVoid,
-          onDailyCoupleGreeting: noopVoid,
-          onSendCoupleFlower: noopBool
+          supabaseConfigured: this.supabaseConfigured,
+          onRefreshCouple: noopBool,
+          onSendInvite: noopBool,
+          onAcceptInvite: noopBool,
+          onDeclineInvite: noopBool,
+          onCancelInvite: noopBool,
+          onDisconnectCouple: noopBool,
+          onCompleteCoupleTask: noopBool
         });
         break;
       case "notifications":
@@ -2345,7 +2322,9 @@ class MintoriApp {
         onUploadAvatar: this.supabaseConfigured && this.isAuthenticated ? this.handleUploadAvatar : void 0,
         onCreateCharacter: this.handleCreateCharacter,
         onOpenExplore: () => this.handleSelectTab("explore"),
-        onStartChat: this.handleStartChat
+        onStartChat: this.handleStartChat,
+        onOpenCreatorDrafts: () => this.openCreatorAt("drafts"),
+        onShowToast: (msg) => this.showToast(msg)
       });
     } else if (tab === "messages") {
       this.messagesPage.render(this.mainSlot, {
@@ -2405,7 +2384,7 @@ class MintoriApp {
         onOpenShop: () => this.openModal("shop"),
         onOpenVip: () => this.openModal("vip"),
         onOpenQuests: () => this.openModal("quests"),
-        onOpenCreator: () => this.openModal("creator"),
+        onOpenCreator: () => this.openCreatorAt("home"),
         onOpenCouple: () => this.openModal("couple"),
         onOpenAdmin: () => this.openModal("admin"),
         onNavigate: this.handleSelectTab
@@ -2552,13 +2531,34 @@ class MintoriApp {
         this.creatorModal.render(this.overlaySlot, {
           open: true,
           onClose: this.closeActiveModal,
+          user: this.state.user,
           creator: this.state.creator,
           userRole: this.state.user.role,
           createdCharacters: myCreatedCharacters,
+          allCharacters: this.state.characters,
+          initialView: this.creatorInitialView || "home",
           serverMode: this.supabaseConfigured,
           onApplyCreator: this.handleApplyCreator,
           onApproveCreatorDemo: this.handleApproveCreatorDemo,
-          onClaimCreatorEarnings: this.handleClaimCreatorEarnings
+          onClaimCreatorEarnings: this.handleClaimCreatorEarnings,
+          onGoCreate: () => {
+            this.closeActiveModal();
+            this.handleSelectTab("create");
+          },
+          onOpenDraftInCreate: (draft) => {
+            this.createPage.loadDraft(draft);
+            this.closeActiveModal();
+            this.handleSelectTab("create");
+            this.showToast(`Đã mở bản nháp "${draft.name?.trim() || "Chưa đặt tên"}"`);
+          },
+          onOpenCharacterDetail: (charId) => {
+            const found = this.state.characters.find((c) => c.id === charId);
+            if (found) {
+              this.selectedCharacter = found;
+              this.closeActiveModal();
+              this.renderCharDetail();
+            }
+          }
         });
         break;
       case "forum":
@@ -2578,14 +2578,16 @@ class MintoriApp {
           open: true,
           onClose: this.closeActiveModal,
           couple: this.state.couple,
+          user: this.state.user,
           wallet: this.state.wallet,
+          supabaseConfigured: this.supabaseConfigured,
+          onRefreshCouple: this.handleRefreshCouple,
           onSendInvite: this.handleSendCoupleInvite,
           onAcceptInvite: this.handleAcceptCoupleInvite,
-          onDeclineInvite: this.handleDeclineOrCancelCouple,
-          onCancelOrBreakup: this.handleDeclineOrCancelCouple,
-          onSimulatePartnerAccept: this.handleAcceptCoupleInvite,
-          onDailyCoupleGreeting: this.handleDailyCoupleGreeting,
-          onSendCoupleFlower: this.handleSendCoupleFlower
+          onDeclineInvite: this.handleDeclineCoupleInvite,
+          onCancelInvite: this.handleCancelCoupleInvite,
+          onDisconnectCouple: this.handleDisconnectCouple,
+          onCompleteCoupleTask: this.handleCompleteCoupleTask
         });
         break;
       case "notifications":

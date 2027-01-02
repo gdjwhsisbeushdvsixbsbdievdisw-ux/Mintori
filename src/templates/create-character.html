@@ -7,6 +7,10 @@
         <span class="cr-autosave-badge" id="cr-autosave-badge">Tự động lưu: bật</span>
       </div>
       <div class="row-wrap">
+        <button type="button" class="btn btn-outline btn-sm" data-cr-action="open-drafts" title="Mở kho bản nháp">
+          {{folderIcon}}
+          <span id="cr-drafts-count-label">Bản nháp ({{draftsCount}}/50)</span>
+        </button>
         <button type="button" class="btn btn-ghost btn-sm" data-cr-action="reset-draft" title="Làm mới bản nháp">
           {{refreshIcon}}
           <span>Làm mới</span>
