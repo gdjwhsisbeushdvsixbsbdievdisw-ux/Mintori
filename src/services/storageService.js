@@ -1,11 +1,11 @@
 // Safe localStorage wrapper with in-memory fallback for restricted environments or quota errors
 
-let memoryFallback: Record<string, string> = {};
+let memoryFallback = {};
 
-export function safeReadStorage<T>(key: string, fallbackValue: T): { data: T; error: string | null } {
+export function safeReadStorage(key, fallbackValue) {
   try {
     const raw =
-      typeof window !== 'undefined' && window.localStorage
+      typeof window !== "undefined" && window.localStorage
         ? window.localStorage.getItem(key)
         : memoryFallback[key] ?? null;
 
@@ -13,23 +13,23 @@ export function safeReadStorage<T>(key: string, fallbackValue: T): { data: T; er
       return { data: fallbackValue, error: null };
     }
 
-    const parsed = JSON.parse(raw) as T;
-    if (parsed === null || typeof parsed !== 'object') {
+    const parsed = JSON.parse(raw);
+    if (parsed === null || typeof parsed !== "object") {
       return { data: fallbackValue, error: null };
     }
     return { data: parsed, error: null };
   } catch {
     return {
       data: fallbackValue,
-      error: 'Không thể đọc dữ liệu đã lưu; hệ thống đang dùng dữ liệu mặc định.',
+      error: "Không thể đọc dữ liệu đã lưu; hệ thống đang dùng dữ liệu mặc định."
     };
   }
 }
 
-export function safeWriteStorage<T>(key: string, value: T): { ok: boolean; error: string | null } {
+export function safeWriteStorage(key, value) {
   const serialized = JSON.stringify(value);
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
+    if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.setItem(key, serialized);
     } else {
       memoryFallback[key] = serialized;
@@ -39,7 +39,7 @@ export function safeWriteStorage<T>(key: string, value: T): { ok: boolean; error
     memoryFallback[key] = serialized;
     return {
       ok: false,
-      error: 'Bộ nhớ trình duyệt bị giới hạn; thay đổi tạm thời chỉ lưu trong phiên hiện tại.',
+      error: "Bộ nhớ trình duyệt bị giới hạn; thay đổi tạm thời chỉ lưu trong phiên hiện tại."
     };
   }
 }
