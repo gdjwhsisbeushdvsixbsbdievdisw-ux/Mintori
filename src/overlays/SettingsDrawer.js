@@ -2,21 +2,62 @@ import { escapeHtml } from "../app/dom";
 import { iconSvg } from "../app/icons";
 import { renderTemplate } from "../app/template";
 import { hasAdminAccess } from "../services/dataRepository";
+import { getPwaState, promptPwaInstall, subscribePwa } from "../services/pwaService";
 import { isModalDismissTarget, mountOrUpdateModalShell } from "./ModalShell";
 import settingsTemplate from "../templates/settings-drawer.html?raw";
 class SettingsDrawerController {
   constructor() {
     this.bound = false;
+    this.showInstallGuide = false;
+    this.unsubscribePwa = null;
+  }
+  buildPwaInstallHtml() {
+    const pwa = getPwaState();
+    if (pwa.isInstalled) return "";
+    if (pwa.isInstallable) {
+      return `<div class="subtle-box stack-2">
+        <div class="row-between">
+          <span class="field-label-sm no-margin">Ứng dụng Mintori</span>
+          <span class="tag-chip">PWA</span>
+        </div>
+        <p class="text-sm-muted">Cài Mintori lên màn hình chính để mở nhanh như app riêng.</p>
+        <button type="button" class="btn btn-primary btn-sm" data-set-action="pwa-install">${iconSvg("download", 14)} Cài đặt ứng dụng</button>
+      </div>`;
+    }
+    const guideText = pwa.isIOS
+      ? `1. Nhấn nút <strong>Chia sẻ</strong> trên thanh Safari.<br/>2. Chọn <strong>Thêm vào Màn hình chính</strong>.`
+      : `Mở menu trình duyệt (<strong>⋮</strong>) → <strong>Cài đặt ứng dụng</strong> (hoặc <strong>Thêm vào màn hình chính</strong>).`;
+    return `<div class="subtle-box stack-2">
+      <div class="row-between">
+        <span class="field-label-sm no-margin">Ứng dụng Mintori</span>
+        <span class="tag-chip">${pwa.isIOS ? "iOS" : "PWA"}</span>
+      </div>
+      <p class="text-sm-muted">Cài Mintori lên điện thoại để mở nhanh toàn màn hình.</p>
+      <button type="button" class="btn btn-outline btn-sm" data-set-action="pwa-guide">${iconSvg("smartphone", 14)} Hướng dẫn cài đặt</button>
+      ${this.showInstallGuide ? `<p class="pwa-guide-text">${guideText}</p>` : ""}
+    </div>`;
   }
   render(container, props) {
     this.props = props;
+    this.lastContainer = container;
     if (!props.open) {
       container.innerHTML = "";
+      if (this.unsubscribePwa) {
+        this.unsubscribePwa();
+        this.unsubscribePwa = null;
+      }
       return;
     }
     if (!this.bound) {
       this.bindEvents(container);
       this.bound = true;
+    }
+    if (!this.unsubscribePwa) {
+      this.unsubscribePwa = subscribePwa(() => {
+        if (this.props?.open && this.lastContainer) {
+          this.render(this.lastContainer, this.props);
+        }
+      });
     }
     const s = props.settings;
     const accountActionsHtml = props.isAuthenticated
@@ -47,6 +88,7 @@ class SettingsDrawerController {
       currentRole: escapeHtml(props.currentRole),
       accountLine: props.isAuthenticated ? escapeHtml(props.userEmail || "Đã đăng nhập") : "Chưa đăng nhập",
       accountActionsHtml,
+      pwaInstallHtml: this.buildPwaInstallHtml(),
       lightActiveClass: s.theme === "light" ? "is-active" : "",
       darkActiveClass: s.theme === "dark" ? "is-active" : "",
       sunIcon: iconSvg("sun", 15),
@@ -65,7 +107,7 @@ class SettingsDrawerController {
     });
   }
   bindEvents(container) {
-    container.addEventListener("click", (e) => {
+    container.addEventListener("click", async (e) => {
       const target = e.target;
       if (isModalDismissTarget(target)) {
         this.props.onClose();
@@ -85,6 +127,13 @@ class SettingsDrawerController {
         this.props.onOpenAdmin();
       } else if (actionBtn?.dataset.setAction === "logout") {
         this.props.onLogout();
+      } else if (actionBtn?.dataset.setAction === "pwa-install") {
+        await promptPwaInstall();
+      } else if (actionBtn?.dataset.setAction === "pwa-guide") {
+        this.showInstallGuide = !this.showInstallGuide;
+        if (this.props?.open && this.lastContainer) {
+          this.render(this.lastContainer, this.props);
+        }
       }
     });
     container.addEventListener("change", (e) => {
