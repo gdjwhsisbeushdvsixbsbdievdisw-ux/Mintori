@@ -86,18 +86,30 @@
       </span>
       <span class="menu-row-arrow">{{chevronRightIcon}}</span>
     </button>
+    <button type="button" class="menu-row" data-prof-open="games">
+      <span class="menu-row-icon is-mint">{{gamepadIcon}}</span>
+      <span class="menu-row-text">
+        <strong class="menu-row-title">Trò chơi giải trí (7 trò)</strong>
+        <span class="menu-row-sub">Xếp hình, Kéo búa bao, Con rắn, Nối từ, Cờ vua, Ô ăn quan, Cờ ca rô</span>
+      </span>
+      <span class="menu-row-arrow">{{chevronRightIcon}}</span>
+    </button>
     {{adminRowHtml}}
   </section>
 
-  <section class="stack-3">
-    <div class="segmented segmented-2 profile-subtab">
+  <section class="stack-3" id="prof-tabs-section">
+    <div class="segmented segmented-3 profile-subtab">
       <button type="button" class="seg-btn {{mineActiveClass}}" data-prof-tab="mine">
-        Nhân vật của tôi ({{myCharsRawCount}})
+        Của tôi ({{myCharsRawCount}})
       </button>
       <button type="button" class="seg-btn {{favsActiveClass}}" data-prof-tab="favs">
         Yêu thích ({{favCharsRawCount}})
       </button>
+      <button type="button" class="seg-btn {{gamesActiveClass}}" data-prof-tab="games">
+        Trò chơi (7)
+      </button>
     </div>
-    {{charactersBodyHtml}}
+    {{tabBodyHtml}}
   </section>
 </div>
+

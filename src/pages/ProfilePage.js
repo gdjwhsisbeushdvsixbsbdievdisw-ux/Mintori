@@ -2,6 +2,7 @@ import { escapeAttr, escapeHtml, getInitials } from "../app/dom";
 import { diamondIconSvg, goldCoinIconSvg, iconSvg } from "../app/icons";
 import { renderTemplate } from "../app/template";
 import { handleCharacterCardClick, renderCharacterCardHtml } from "../components/CharacterCard";
+import { GamesArcadeController } from "../games/GamesArcade";
 import { formatVipExpiry, hasAdminAccess, isVipActive } from "../services/dataRepository";
 import profileTemplate from "../templates/profile-page.html?raw";
 class ProfilePage {
@@ -11,6 +12,7 @@ class ProfilePage {
     this.editName = "";
     this.editBio = "";
     this.bound = false;
+    this.gamesArcade = new GamesArcadeController();
   }
   render(container, props) {
     this.props = props;
@@ -58,32 +60,37 @@ class ProfilePage {
           <span class="menu-row-arrow">${iconSvg("chevronRight", 16)}</span>
         </button>`
       : "";
-    const charactersBodyHtml = shownChars.length === 0
-      ? `<div class="surface-box stack-3 empty-state-box empty-state-center">
-          <p class="empty-state-muted">${this.subTab === "mine" ? "Bạn chưa tạo nhân vật nào." : "Bạn chưa lưu nhân vật yêu thích nào."}</p>
-          <button type="button" class="btn btn-primary btn-sm" data-prof-nav="${this.subTab === "mine" ? "create" : "explore"}">
-            ${this.subTab === "mine" ? "Tạo nhân vật đầu tiên" : "Đi tới Khám phá"}
-          </button>
-        </div>`
-      : `<div class="char-grid">${shownChars.map(
-          (character) => renderCharacterCardHtml({
-            character,
-            isFavorite: props.favoriteIds.includes(character.id),
-            isLiked: props.likedIds.includes(character.id),
-            extraFooterHtml: this.subTab === "mine"
-              ? `<div class="grid-2 card-owner-actions">
-                  <button type="button" class="btn btn-outline btn-sm" data-prof-vis="${escapeAttr(character.id)}">
-                    ${iconSvg(character.isPublic ? "eye" : "eyeOff", 13)}
-                    <span>${character.isPublic ? "Công khai" : "Riêng tư"}</span>
-                  </button>
-                  <button type="button" class="btn btn-danger-outline btn-sm" data-prof-del="${escapeAttr(character.id)}">
-                    ${iconSvg("trash2", 13)}
-                    <span>Xóa</span>
-                  </button>
-                </div>`
-              : void 0
-          })
-        ).join("")}</div>`;
+    const tabBodyHtml = this.subTab === "games"
+      ? `<div id="prof-games-slot"></div>`
+      : shownChars.length === 0
+        ? `<div class="surface-box stack-3 empty-state-box empty-state-center">
+            <p class="empty-state-muted">${this.subTab === "mine" ? "Bạn chưa tạo nhân vật nào." : "Bạn chưa lưu nhân vật yêu thích nào."}</p>
+            <button type="button" class="btn btn-primary btn-sm" data-prof-nav="${this.subTab === "mine" ? "create" : "explore"}">
+              ${this.subTab === "mine" ? "Tạo nhân vật đầu tiên" : "Đi tới Khám phá"}
+            </button>
+          </div>`
+        : `<div class="char-grid">${shownChars.map(
+            (character) => renderCharacterCardHtml({
+              character,
+              isFavorite: props.favoriteIds.includes(character.id),
+              isLiked: props.likedIds.includes(character.id),
+              extraFooterHtml: this.subTab === "mine"
+                ? `<div class="grid-2 card-owner-actions">
+                    <button type="button" class="btn btn-outline btn-sm" data-prof-vis="${escapeAttr(character.id)}">
+                      ${iconSvg(character.isPublic ? "eye" : "eyeOff", 13)}
+                      <span>${character.isPublic ? "Công khai" : "Riêng tư"}</span>
+                    </button>
+                    <button type="button" class="btn btn-danger-outline btn-sm" data-prof-del="${escapeAttr(character.id)}">
+                      ${iconSvg("trash2", 13)}
+                      <span>Xóa</span>
+                    </button>
+                  </div>`
+                : void 0
+            })
+          ).join("")}</div>`;
+    if (this.subTab !== "games") {
+      this.gamesArcade.destroy();
+    }
     container.innerHTML = renderTemplate(profileTemplate, {
       frameClass,
       initials: escapeHtml(getInitials(props.user.name)),
@@ -106,14 +113,20 @@ class ProfilePage {
       trophyIcon: iconSvg("trophy", 18),
       paletteIcon: iconSvg("palette", 18),
       heartIcon: iconSvg("heart", 18, true),
+      gamepadIcon: iconSvg("gamepad", 18),
       chevronRightIcon: iconSvg("chevronRight", 16),
       adminRowHtml,
       mineActiveClass: this.subTab === "mine" ? "is-active" : "",
       favsActiveClass: this.subTab === "favs" ? "is-active" : "",
+      gamesActiveClass: this.subTab === "games" ? "is-active" : "",
       myCharsRawCount: String(myChars.length),
       favCharsRawCount: String(favChars.length),
-      charactersBodyHtml
+      tabBodyHtml
     });
+    if (this.subTab === "games") {
+      const gamesSlot = container.querySelector("#prof-games-slot");
+      if (gamesSlot) this.gamesArcade.render(gamesSlot);
+    }
   }
   bindEvents(container) {
     container.addEventListener("click", (e) => {
@@ -138,6 +151,11 @@ class ProfilePage {
             break;
           case "couple":
             this.props.onOpenCouple();
+            break;
+          case "games":
+            this.subTab = "games";
+            this.render(container, this.props);
+            container.querySelector("#prof-tabs-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
             break;
           case "admin":
             this.props.onOpenAdmin();

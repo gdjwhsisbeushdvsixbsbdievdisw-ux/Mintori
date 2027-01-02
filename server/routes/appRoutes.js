@@ -1352,6 +1352,76 @@ appRouter.delete("/notifications/read", requireAuth, async (req, res) => {
   await admin.from("notifications").delete().eq("user_id", req.auth.userId).eq("read", true);
   res.json({ ok: true });
 });
+const ALLOWED_TIKTOK_HOSTS = new Set([
+  "vt.tiktok.com",
+  "vm.tiktok.com",
+  "tiktok.com",
+  "www.tiktok.com",
+  "m.tiktok.com"
+]);
+function extractTikTokVideoIdFromUrl(urlStr) {
+  try {
+    const u = new URL(urlStr);
+    if (u.protocol !== "https:" || !ALLOWED_TIKTOK_HOSTS.has(u.hostname.toLowerCase())) return null;
+    const m = u.pathname.match(/\/(?:video|v|embed\/v2|player\/v1)\/(\d{15,22})/);
+    return m?.[1] || null;
+  } catch {
+    return null;
+  }
+}
+appRouter.get("/tiktok-resolve", async (req, res) => {
+  const raw = String(req.query.url || "").trim();
+  if (!raw || raw.length > 500) {
+    res.status(400).json({ error: "Link TikTok không hợp lệ." });
+    return;
+  }
+  let currentUrl;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" || !ALLOWED_TIKTOK_HOSTS.has(parsed.hostname.toLowerCase())) {
+      res.status(400).json({ error: "Chỉ hỗ trợ link https từ TikTok." });
+      return;
+    }
+    currentUrl = parsed.toString();
+  } catch {
+    res.status(400).json({ error: "Link TikTok không hợp lệ." });
+    return;
+  }
+  const directId = extractTikTokVideoIdFromUrl(currentUrl);
+  if (directId) {
+    res.json({ ok: true, id: directId, url: `https://www.tiktok.com/video/${directId}` });
+    return;
+  }
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
+  try {
+    for (let hop = 0; hop < 4; hop++) {
+      const response = await fetch(currentUrl, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: { "User-Agent": "Mozilla/5.0" }
+      });
+      const loc = response.headers.get("location");
+      if (!loc || response.status < 300 || response.status >= 400) break;
+      const nextUrl = new URL(loc, currentUrl);
+      if (nextUrl.protocol !== "https:" || !ALLOWED_TIKTOK_HOSTS.has(nextUrl.hostname.toLowerCase())) {
+        break;
+      }
+      currentUrl = nextUrl.toString();
+      const foundId = extractTikTokVideoIdFromUrl(currentUrl);
+      if (foundId) {
+        res.json({ ok: true, id: foundId, url: `https://www.tiktok.com/video/${foundId}` });
+        return;
+      }
+    }
+    res.status(404).json({ error: "Không lấy được mã ID video từ link rút gọn này." });
+  } catch {
+    res.status(502).json({ error: "Không kết nối được tới TikTok để phân giải link." });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+});
 export {
   appRouter
 };
