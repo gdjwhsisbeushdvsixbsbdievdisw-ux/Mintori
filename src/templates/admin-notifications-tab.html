@@ -1,0 +1,26 @@
+<div class="stack-4">
+  <div class="subtle-box stack-3">
+    <div class="row-between flex-wrap-gap-sm">
+      <strong class="admin-section-title">📢 Gửi thông báo hệ thống hàng loạt</strong>
+      <span class="admin-meta-text">Gửi hộp thư cho toàn bộ thành viên</span>
+    </div>
+    <form class="stack-2" data-adm-notif-form="1">
+      <div>
+        <label class="field-label-sm" for="adm-notif-title">Tiêu đề thông báo</label>
+        <input id="adm-notif-title" class="input-field" placeholder="VD: Cập nhật sự kiện năm mới..." required />
+      </div>
+      <div>
+        <label class="field-label-sm" for="adm-notif-msg">Nội dung chi tiết</label>
+        <textarea id="adm-notif-msg" class="textarea-field textarea-sm" placeholder="Nhập nội dung thông báo hoặc phần thưởng..." required></textarea>
+      </div>
+      <div>
+        <label class="field-label-sm" for="adm-notif-badge">Huy hiệu (tùy chọn)</label>
+        <input id="adm-notif-badge" class="input-field input-compact" placeholder="VD: Sự kiện, Cập nhật, Thưởng" value="Hệ thống" />
+      </div>
+      <div class="row-wrap">
+        <button type="submit" class="btn btn-primary btn-sm">Gửi thông báo tới tất cả người dùng</button>
+      </div>
+    </form>
+    {{notifFeedbackHtml}}
+  </div>
+</div>

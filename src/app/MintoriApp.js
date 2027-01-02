@@ -1055,7 +1055,7 @@ class MintoriApp {
         this.showToast("Đã hủy thanh toán — số dư giữ nguyên");
       }
     };
-    this.handleExchangeDiamondsToGold = async (diamondsAmount) => {
+    this.handleExchangeToken = async ({ amount, direction }) => {
       const now = Date.now();
       if (now - this.txLock < 350) {
         return { ok: false, error: "Đang xử lý yêu cầu trước đó..." };
@@ -1065,18 +1065,31 @@ class MintoriApp {
         return { ok: false, error: "Vui lòng đăng nhập để đổi token." };
       }
       const idempKey = `exch_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const body = direction === "gold_to_diamonds"
+        ? { direction: "gold_to_diamonds", goldAmount: amount, idempotencyKey: idempKey }
+        : { direction: "diamonds_to_gold", diamondsAmount: amount, idempotencyKey: idempKey };
+
       const res = await apiRequest("/api/wallet/exchange", {
         method: "POST",
         headers: { "Idempotency-Key": idempKey },
-        body: JSON.stringify({ diamondsAmount, idempotencyKey: idempKey })
+        body: JSON.stringify(body)
       });
       if (!res.ok) {
         return { ok: false, error: res.error || "Không thể quy đổi." };
       }
-      const goldGained = diamondsAmount * APP_CONFIG.diamondToGoldRate;
       await this.refreshBootstrap();
-      this.showToast(`Đã đổi thành công +${goldGained.toLocaleString("vi-VN")} Vàng`);
+      const rate = APP_CONFIG.diamondToGoldRate;
+      if (direction === "gold_to_diamonds") {
+        const diamondsGained = Math.floor(amount / rate);
+        this.showToast(`Đã đổi thành công +${diamondsGained.toLocaleString("vi-VN")} Kim Cương`);
+      } else {
+        const goldGained = amount * rate;
+        this.showToast(`Đã đổi thành công +${goldGained.toLocaleString("vi-VN")} Vàng`);
+      }
       return { ok: true };
+    };
+    this.handleExchangeDiamondsToGold = async (diamondsAmount) => {
+      return this.handleExchangeToken({ amount: diamondsAmount, direction: "diamonds_to_gold" });
     };
     this.handleBuyShopItem = async (item) => {
       const now = Date.now();

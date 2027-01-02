@@ -1,0 +1,42 @@
+<div class="stack-4">
+  <div class="subtle-box stack-3">
+    <div class="row-between flex-wrap-gap-sm">
+      <strong class="admin-section-title">🎁 Tạo &amp; Quản lý Mã Quà Tặng (GiftCode)</strong>
+      <span class="admin-meta-text">Phát mã nhận Kim Cương hoặc Vàng cho cộng đồng</span>
+    </div>
+    <form class="stack-2" data-adm-coupon-form="1">
+      <div class="admin-form-grid">
+        <div>
+          <label class="field-label-sm" for="adm-cp-code">Mã code</label>
+          <input id="adm-cp-code" class="input-field font-mono-num" placeholder="VD: MINTORI2027" required />
+        </div>
+        <div>
+          <label class="field-label-sm" for="adm-cp-currency">Loại phần thưởng</label>
+          <select id="adm-cp-currency" class="select-field">
+            <option value="diamonds">Kim Cương 💎</option>
+            <option value="gold">Vàng 🪙</option>
+          </select>
+        </div>
+      </div>
+      <div class="admin-form-grid">
+        <div>
+          <label class="field-label-sm" for="adm-cp-amount">Số lượng thưởng</label>
+          <input id="adm-cp-amount" type="number" min="1" class="input-field font-mono-num" placeholder="VD: 50" required />
+        </div>
+        <div>
+          <label class="field-label-sm" for="adm-cp-limit">Lượt dùng tối đa</label>
+          <input id="adm-cp-limit" type="number" min="1" class="input-field font-mono-num" placeholder="VD: 500" value="100" required />
+        </div>
+      </div>
+      <div class="row-wrap">
+        <button type="submit" class="btn btn-primary btn-sm">Tạo &amp; Kích hoạt mã quà tặng</button>
+      </div>
+    </form>
+    {{couponFeedbackHtml}}
+  </div>
+
+  <section class="stack-2">
+    <div class="admin-subhead">Danh sách Mã quà tặng hiện hành</div>
+    {{couponsListHtml}}
+  </section>
+</div>

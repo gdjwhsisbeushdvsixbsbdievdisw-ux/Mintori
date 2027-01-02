@@ -944,14 +944,25 @@ appRouter.post("/wallet/topup", requireAuth, async (req, res) => {
 });
 appRouter.post("/wallet/exchange", requireAuth, async (req, res) => {
   try {
-    const diamondsAmount = Math.floor(Number(req.body?.diamondsAmount));
+    const direction = req.body?.direction === "gold_to_diamonds" ? "gold_to_diamonds" : "diamonds_to_gold";
     const idempotencyKey = req.headers["idempotency-key"] || (typeof req.body?.idempotencyKey === "string" ? req.body.idempotencyKey : void 0);
     const userId = req.auth?.userId || "usr_guest_demo";
-    const result = await economyService.exchangeDiamondsToGold({
-      userId,
-      diamondsAmount,
-      idempotencyKey
-    });
+    let result;
+    if (direction === "gold_to_diamonds") {
+      const goldAmount = Math.floor(Number(req.body?.goldAmount));
+      result = await economyService.exchangeGoldToDiamonds({
+        userId,
+        goldAmount,
+        idempotencyKey
+      });
+    } else {
+      const diamondsAmount = Math.floor(Number(req.body?.diamondsAmount));
+      result = await economyService.exchangeDiamondsToGold({
+        userId,
+        diamondsAmount,
+        idempotencyKey
+      });
+    }
     res.json(result);
   } catch (err) {
     if (err instanceof EconomyError) {

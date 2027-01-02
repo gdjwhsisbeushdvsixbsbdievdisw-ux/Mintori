@@ -9,8 +9,10 @@ import adminReportsTemplate from "../templates/admin-reports-tab.html?raw";
 import adminUsersTemplate from "../templates/admin-users-tab.html?raw";
 import adminCatalogTemplate from "../templates/admin-catalog-tab.html?raw";
 import adminTokensTemplate from "../templates/admin-tokens-tab.html?raw";
+import adminNotificationsTemplate from "../templates/admin-notifications-tab.html?raw";
+import adminCouponsTemplate from "../templates/admin-coupons-tab.html?raw";
 
-const VALID_TABS = new Set(["overview", "content", "reports", "users", "catalog", "tokens"]);
+const VALID_TABS = new Set(["overview", "content", "reports", "users", "catalog", "tokens", "notifications", "coupons"]);
 const ADMIN_PLUS_ROLES = new Set(["Owner", "Super Admin", "Admin"]);
 const SUPER_ADMIN_PLUS_ROLES = new Set(["Owner", "Super Admin"]);
 
@@ -55,6 +57,8 @@ class AdminModalController {
     this.tabScrollTop = {};
     this.adjustFeedback = null;
     this.userFeedback = null;
+    this.notifFeedback = null;
+    this.couponFeedback = null;
     this.editingPackageId = null;
     this.editingItemId = null;
     this.bound = false;
@@ -117,6 +121,34 @@ class AdminModalController {
         diamonds: formatNumberVi(props.wallet?.diamonds ?? 0),
         gold: formatNumberVi(props.wallet?.gold ?? 0),
         txTotal: String(transactions.length)
+      });
+    }
+
+    if (this.tab === "notifications") {
+      return renderTemplate(adminNotificationsTemplate, {
+        notifFeedbackHtml: renderFeedbackAlert(this.notifFeedback)
+      });
+    }
+
+    if (this.tab === "coupons") {
+      const coupons = props.coupons ?? [
+        { code: "MINTORI2027", currency: "diamonds", amount: 50, remaining: 84 },
+        { code: "WELCOMEGOLD", currency: "gold", amount: 500, remaining: 230 }
+      ];
+      const couponsListHtml = coupons.length === 0
+        ? `<div class="surface-box admin-empty-box">Chưa có mã quà tặng nào.</div>`
+        : `<ul class="divider-list">${coupons.map((cp) => `
+            <li class="admin-list-item row-between flex-wrap-gap-sm">
+              <div class="stack-1 min-w-0">
+                <strong class="font-mono-num text-main-strong">${escapeHtml(cp.code)}</strong>
+                <span class="admin-item-meta">${cp.currency === "diamonds" ? "💎 50 Kim Cương" : "🪙 500 Vàng"} · Còn lại: ${cp.remaining} lượt</span>
+              </div>
+              <button type="button" class="btn btn-danger-outline btn-sm" data-adm-cp-del="${escapeAttr(cp.code)}">Xóa mã</button>
+            </li>
+          `).join("")}</ul>`;
+      return renderTemplate(adminCouponsTemplate, {
+        couponFeedbackHtml: renderFeedbackAlert(this.couponFeedback),
+        couponsListHtml
       });
     }
 
@@ -434,6 +466,10 @@ class AdminModalController {
       catalogSelected: this.tab === "catalog" ? "true" : "false",
       tokensActive: this.tab === "tokens" ? "is-active" : "",
       tokensSelected: this.tab === "tokens" ? "true" : "false",
+      notifActive: this.tab === "notifications" ? "is-active" : "",
+      notifSelected: this.tab === "notifications" ? "true" : "false",
+      couponsActive: this.tab === "coupons" ? "is-active" : "",
+      couponsSelected: this.tab === "coupons" ? "true" : "false",
       tabBody: this.buildTabBody(props)
     });
 
@@ -446,7 +482,7 @@ class AdminModalController {
   }
 
   bindEvents(container) {
-    container.addEventListener("click", (e) => {
+    container.addEventListener("click", async (e) => {
       const target = e.target;
       if (isModalDismissTarget(target)) {
         this.props?.onClose();
@@ -511,6 +547,12 @@ class AdminModalController {
       }
       if (target.closest("[data-adm-item-cancel]")) {
         this.editingItemId = null;
+        this.updatePanelOnly(container, this.props, false);
+        return;
+      }
+      const cpDel = target.closest("[data-adm-cp-del]");
+      if (cpDel?.dataset.admCpDel && this.props.onDeleteCoupon) {
+        await this.props.onDeleteCoupon(cpDel.dataset.admCpDel);
         this.updatePanelOnly(container, this.props, false);
       }
     });
@@ -598,6 +640,36 @@ class AdminModalController {
           previewKey: existing?.previewKey ?? getDefaultPreviewKey(category)
         });
         if (!this.props?.open) return;
+        this.updatePanelOnly(container, this.props, false);
+        return;
+      }
+
+      if (target.closest("form[data-adm-notif-form]")) {
+        e.preventDefault();
+        const title = container.querySelector("#adm-notif-title").value.trim();
+        const message = container.querySelector("#adm-notif-msg").value.trim();
+        const badge = container.querySelector("#adm-notif-badge").value.trim() || "Hệ thống";
+        if (this.props.onSendSystemNotification) {
+          await this.props.onSendSystemNotification({ title, message, badge });
+        }
+        this.notifFeedback = { ok: true, text: "Đã gửi thông báo hệ thống thành công." };
+        container.querySelector("#adm-notif-title").value = "";
+        container.querySelector("#adm-notif-msg").value = "";
+        this.updatePanelOnly(container, this.props, false);
+        return;
+      }
+
+      if (target.closest("form[data-adm-coupon-form]")) {
+        e.preventDefault();
+        const code = container.querySelector("#adm-cp-code").value.trim().toUpperCase();
+        const currency = container.querySelector("#adm-cp-currency").value;
+        const amount = Math.max(1, Math.floor(Number(container.querySelector("#adm-cp-amount").value) || 0));
+        const remaining = Math.max(1, Math.floor(Number(container.querySelector("#adm-cp-limit").value) || 100));
+        if (this.props.onSaveCoupon) {
+          await this.props.onSaveCoupon({ code, currency, amount, remaining });
+        }
+        this.couponFeedback = { ok: true, text: `Đã tạo mã quà tặng ${code} thành công.` };
+        container.querySelector("#adm-cp-code").value = "";
         this.updatePanelOnly(container, this.props, false);
       }
     });

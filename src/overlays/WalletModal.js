@@ -454,13 +454,25 @@ class WalletModalController {
 
   buildExchangeTabHtml() {
     const parsed = Math.max(0, Math.floor(Number(this.exchangeInput) || 0));
+    const isGoldToDiamond = this.exchangeMode === "gold_to_diamonds";
+    const rate = APP_CONFIG.diamondToGoldRate;
+    const computedVal = isGoldToDiamond ? Math.floor(parsed / rate) : parsed * rate;
+    const computedUnit = isGoldToDiamond ? "Kim Cương" : "Vàng";
+    const inputUnit = isGoldToDiamond ? "Vàng" : "Kim Cương";
+
     return `
       <form class="stack-4" data-wallet-exchange-form="1">
         <div class="wv-quest-card stack-3">
-          <div class="stack-1">
-            <strong class="wv-quest-title">Đổi 1 chiều: Kim Cương → Vàng</strong>
-            <p class="wv-quest-desc">Tỷ lệ cố định 1 Kim Cương = ${APP_CONFIG.diamondToGoldRate} Vàng. Giao dịch ghi nhận ngay vào Lịch sử.</p>
+          <div class="row-between">
+            <div class="stack-1">
+              <strong class="wv-quest-title">${isGoldToDiamond ? "Đổi 1 chiều: Vàng → Kim Cương" : "Đổi 1 chiều: Kim Cương → Vàng"}</strong>
+              <p class="wv-quest-desc">Tỷ lệ quy đổi: 1 Kim Cương = ${rate} Vàng.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-wallet-action="toggle-exchange-dir">
+              ⇄ Đổi chiều
+            </button>
           </div>
+
           <div class="wallet-exchange-row">
             <input
               id="wallet-exchange-input"
@@ -468,23 +480,27 @@ class WalletModalController {
               min="1"
               step="1"
               class="input-field font-mono-num wallet-exchange-input"
+              placeholder="Số lượng ${inputUnit}..."
               value="${escapeAttr(this.exchangeInput)}"
             />
-            ${[1, 5, 10, 50].map((n) => `
+            ${(isGoldToDiamond ? [100, 500, 1000, 5000] : [1, 5, 10, 50]).map((n) => `
               <button type="button" class="btn btn-outline btn-sm font-mono-num" data-wallet-preset="${n}">${n}</button>
             `).join("")}
           </div>
+
           <p class="wallet-preview-line">
-            Sẽ nhận: <strong id="wallet-exchange-gold-preview" class="font-mono-num text-gold-semibold">${escapeHtml(formatNumberVi(parsed * APP_CONFIG.diamondToGoldRate))} Vàng</strong>
+            Sẽ nhận: <strong id="wallet-exchange-preview" class="font-mono-num text-gold-semibold">${escapeHtml(formatNumberVi(computedVal))} ${computedUnit}</strong>
           </p>
+
           ${this.exchangeMessage ? `
             <div class="alert ${this.exchangeMessage.ok ? "alert-success" : "alert-error"}">
               <span>${escapeHtml(this.exchangeMessage.text)}</span>
             </div>
           ` : ""}
+
           <button type="submit" class="btn-pink-cta">
             ${iconSvg("arrowRightLeft", 15)}
-            <span>Đổi sang Vàng ngay</span>
+            <span>${isGoldToDiamond ? "Đổi sang Kim Cương ngay" : "Đổi sang Vàng ngay"}</span>
           </button>
         </div>
       </form>
@@ -555,7 +571,8 @@ class WalletModalController {
   buildRecommendViewHtml() {
     const mine = this.props.myCreatedCharacters?.length > 0 ? this.props.myCreatedCharacters : (this.props.characters || []);
     const selectedChar = mine.find((c) => c.id === this.recommendCharId);
-    const history = safeReadStorage(RECOMMEND_HISTORY_KEY, []).data;
+    const rawHist = safeReadStorage(RECOMMEND_HISTORY_KEY, []).data;
+    const history = Array.isArray(rawHist) ? rawHist : [];
 
     return `
       <div class="stack-4">
@@ -628,7 +645,8 @@ class WalletModalController {
   }
 
   buildShareViewHtml() {
-    const history = safeReadStorage(SHARE_HISTORY_KEY, []).data;
+    const rawHist = safeReadStorage(SHARE_HISTORY_KEY, []).data;
+    const history = Array.isArray(rawHist) ? rawHist : [];
     const tiers = ["200-2k", "2k-5k", "5k-10k", "10k-100k", "100k+"];
     return `
       <form class="stack-4" data-wallet-share-form="1">
@@ -1009,6 +1027,11 @@ class WalletModalController {
             safeWriteStorage(PREF_CURRENCY_KEY, this.deductCurrency);
             this.draw();
             break;
+          case "toggle-exchange-dir":
+            this.exchangeMode = this.exchangeMode === "gold_to_diamonds" ? "diamonds_to_gold" : "gold_to_diamonds";
+            this.exchangeMessage = null;
+            this.draw();
+            break;
           case "checkin":
             await this.props.onCheckIn?.();
             break;
@@ -1179,19 +1202,26 @@ class WalletModalController {
     if (now - this.actionLock < 450) return;
     this.actionLock = now;
     const parsed = Math.floor(Number(this.exchangeInput));
+    const isGoldToDiamond = this.exchangeMode === "gold_to_diamonds";
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      this.exchangeMessage = { ok: false, text: "Vui lòng nhập số Kim Cương nguyên dương." };
+      this.exchangeMessage = { ok: false, text: isGoldToDiamond ? "Vui lòng nhập số Vàng nguyên dương." : "Vui lòng nhập số Kim Cương nguyên dương." };
       this.draw();
       return;
     }
-    const res = await this.props.onExchangeDiamondsToGold(parsed);
+    const direction = isGoldToDiamond ? "gold_to_diamonds" : "diamonds_to_gold";
+    const fn = this.props.onExchangeToken || this.props.onExchangeDiamondsToGold;
+    const res = fn ? await fn({ amount: parsed, direction }) : { ok: false, error: "Không hỗ trợ đổi." };
     if (!this.props.open) return;
     if (!res.ok) {
-      this.exchangeMessage = { ok: false, text: res.error ?? "Không đủ Kim Cương để đổi." };
+      this.exchangeMessage = { ok: false, text: res.error ?? (isGoldToDiamond ? "Không đủ Vàng để đổi." : "Không đủ Kim Cương để đổi.") };
     } else {
+      const rate = APP_CONFIG.diamondToGoldRate;
+      const computed = isGoldToDiamond ? Math.floor(parsed / rate) : parsed * rate;
+      const computedUnit = isGoldToDiamond ? "Kim Cương" : "Vàng";
+      const inputUnit = isGoldToDiamond ? "Vàng" : "Kim Cương";
       this.exchangeMessage = {
         ok: true,
-        text: `Đã đổi ${parsed} Kim Cương sang ${formatNumberVi(parsed * APP_CONFIG.diamondToGoldRate)} Vàng.`
+        text: `Đã đổi ${formatNumberVi(parsed)} ${inputUnit} sang ${formatNumberVi(computed)} ${computedUnit}.`
       };
     }
     this.draw();

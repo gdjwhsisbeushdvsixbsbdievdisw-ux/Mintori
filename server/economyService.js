@@ -537,6 +537,114 @@ const economyService = {
       unlock();
     }
   },
+  async exchangeGoldToDiamonds(params) {
+    const { isCached, cachedResult } = this.checkIdempotency(params.idempotencyKey);
+    if (isCached && cachedResult) {
+      return cachedResult;
+    }
+    const goldAmount = Math.floor(params.goldAmount);
+    const rate = DIAMOND_TO_GOLD_RATE;
+    if (!Number.isInteger(goldAmount) || goldAmount < rate) {
+      this.releaseIdempotency(params.idempotencyKey);
+      throw new EconomyError(
+        `Số lượng Vàng quy đổi phải là bội số và tối thiểu ${rate} Vàng (= 1 Kim Cương).`,
+        "INVALID_AMOUNT",
+        400
+      );
+    }
+    const diamondsGained = Math.floor(goldAmount / rate);
+    const goldSpent = diamondsGained * rate;
+    const unlock = await acquireUserLock(params.userId);
+    try {
+      const env = getSupabaseEnv();
+      if (env.configured) {
+        const { admin } = getSupabaseClients();
+        const { data: prof } = await admin.from("profiles").select("diamonds, gold").eq("id", params.userId).single();
+        const currentDiamonds = prof?.diamonds || 0;
+        const currentGold = prof?.gold || 0;
+        if (currentGold < goldSpent) {
+          throw new EconomyError(
+            `Không đủ số dư Vàng (cần ${goldSpent.toLocaleString("vi-VN")} Vàng, hiện có ${currentGold.toLocaleString("vi-VN")} Vàng).`,
+            "INSUFFICIENT_BALANCE",
+            400
+          );
+        }
+        const nextDiamonds = currentDiamonds + diamondsGained;
+        const nextGold = currentGold - goldSpent;
+        await admin.from("profiles").update({ diamonds: nextDiamonds, gold: nextGold }).eq("id", params.userId);
+        await admin.from("transactions").insert([
+          {
+            user_id: params.userId,
+            code: generateTxCode(),
+            type: "exchange",
+            description: `Đổi ${goldSpent.toLocaleString("vi-VN")} Vàng sang ${diamondsGained} Kim Cương`,
+            amount_delta: -goldSpent,
+            currency: "gold",
+            status: "success",
+            balance_after: nextGold
+          },
+          {
+            user_id: params.userId,
+            code: generateTxCode(),
+            type: "exchange",
+            description: `Nhận Kim Cương từ quy đổi (${diamondsGained} Kim Cương)`,
+            amount_delta: diamondsGained,
+            currency: "diamonds",
+            status: "success",
+            balance_after: nextDiamonds
+          }
+        ]);
+        const res2 = { ok: true, diamonds: nextDiamonds, gold: nextGold };
+        this.saveIdempotency(params.idempotencyKey, res2);
+        return res2;
+      }
+      if (serverFallbackProfile.gold < goldSpent) {
+        throw new EconomyError(
+          `Không đủ số dư Vàng (cần ${goldSpent.toLocaleString("vi-VN")} Vàng, hiện có ${serverFallbackProfile.gold.toLocaleString("vi-VN")} Vàng).`,
+          "INSUFFICIENT_BALANCE",
+          400
+        );
+      }
+      serverFallbackProfile.gold -= goldSpent;
+      serverFallbackProfile.diamonds += diamondsGained;
+      serverFallbackTransactions.unshift(
+        {
+          id: `tx_${Date.now()}_g`,
+          code: generateTxCode(),
+          createdAt: formatDateTimeVi((/* @__PURE__ */ new Date()).toISOString()),
+          type: "exchange",
+          description: `Đổi ${goldSpent.toLocaleString("vi-VN")} Vàng sang ${diamondsGained} Kim Cương`,
+          amountDelta: -goldSpent,
+          currency: "gold",
+          status: "success",
+          balanceAfter: serverFallbackProfile.gold
+        },
+        {
+          id: `tx_${Date.now()}_d`,
+          code: generateTxCode(),
+          createdAt: formatDateTimeVi((/* @__PURE__ */ new Date()).toISOString()),
+          type: "exchange",
+          description: `Nhận Kim Cương từ quy đổi (${diamondsGained} Kim Cương)`,
+          amountDelta: diamondsGained,
+          currency: "diamonds",
+          status: "success",
+          balanceAfter: serverFallbackProfile.diamonds
+        }
+      );
+      const res = {
+        ok: true,
+        diamonds: serverFallbackProfile.diamonds,
+        gold: serverFallbackProfile.gold
+      };
+      this.saveIdempotency(params.idempotencyKey, res);
+      return res;
+    } catch (err) {
+      this.releaseIdempotency(params.idempotencyKey);
+      throw err;
+    } finally {
+      unlock();
+    }
+  },
   /**
    * 5. BUY SHOP ITEM WITH SERVER BALANCE CHECK & ATOMIC MUTATION
    */
