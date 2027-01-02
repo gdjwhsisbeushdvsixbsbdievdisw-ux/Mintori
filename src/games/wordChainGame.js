@@ -44,8 +44,8 @@ export function mountWordChainGame(container, { onProgressChange }) {
   let used = new Set();
   let chain = [];
   let requiredStart = "";
-  let timeLeft = 20;
-  let maxTime = Math.max(8, 22 - level);
+  let timeLeft = 30;
+  let maxTime = 30;
   let targetRounds = Math.min(5 + level, 15);
   let playerRounds = 0;
   let hintsLeft = 3;
@@ -162,7 +162,7 @@ export function mountWordChainGame(container, { onProgressChange }) {
     hintsLeft = 3;
     rerollsLeft = 1;
     status = "playing";
-    maxTime = Math.max(8, 22 - level);
+    maxTime = 30;
     targetRounds = Math.min(5 + level, 15);
 
     const firstWord = pickOpener();
