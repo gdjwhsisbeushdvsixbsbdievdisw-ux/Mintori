@@ -1,9 +1,9 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 
 export const DIAMOND_TO_GOLD_RATE = 100;
 export const CREATOR_SHARE_PERCENT = 70;
 
-function isValidHttpUrl(value: string): boolean {
+function isValidHttpUrl(value) {
   try {
     const parsed = new URL(value);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
@@ -43,14 +43,11 @@ export function getSupabaseEnv() {
   };
 }
 
-let cachedAdmin: SupabaseClient | null = null;
-let cachedAnon: SupabaseClient | null = null;
+let cachedAdmin = null;
+let cachedAnon = null;
 let cachedKeySignature = '';
 
-export function getSupabaseClients(): {
-  admin: SupabaseClient;
-  anon: SupabaseClient;
-} {
+export function getSupabaseClients() {
   const env = getSupabaseEnv();
   if (!env.configured) {
     throw new Error('SUPABASE_NOT_CONFIGURED');
@@ -70,19 +67,19 @@ export function getSupabaseClients(): {
   return { admin: cachedAdmin, anon: cachedAnon };
 }
 
-export function generateTxCode(): string {
+export function generateTxCode() {
   const rand = Math.floor(1000 + Math.random() * 9000);
   const tail = String(Date.now()).slice(-4);
   return `MNT-${rand}${tail}`;
 }
 
-export function formatTimeVi(iso?: string | null): string {
+export function formatTimeVi(iso) {
   const date = iso ? new Date(iso) : new Date();
   if (Number.isNaN(date.getTime())) return 'Vừa xong';
   return date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 }
 
-export function formatDateTimeVi(iso?: string | null): string {
+export function formatDateTimeVi(iso) {
   const date = iso ? new Date(iso) : new Date();
   if (Number.isNaN(date.getTime())) return 'Vừa xong';
   const day = String(date.getDate()).padStart(2, '0');

@@ -1,4 +1,4 @@
-import { APP_CONFIG } from "../src/config/appConfig.ts";
+import { APP_CONFIG } from "../src/config/appConfig.js";
 import { INITIAL_MINTORI_STATE } from "../src/data/mockSeed.js";
 import {
   DIAMOND_TO_GOLD_RATE,
@@ -6,7 +6,7 @@ import {
   generateTxCode,
   getSupabaseClients,
   getSupabaseEnv
-} from "./supabase.ts";
+} from "./supabase.js";
 import {
   createVNPayPaymentUrl,
   verifyVNPayReturn

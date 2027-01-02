@@ -7,7 +7,7 @@ import {
   buildVNPayQueryString,
   DEFAULT_VNPAY_CONFIG,
 } from '../server/vnpayService.js';
-import { APP_CONFIG } from '../src/config/appConfig.ts';
+import { APP_CONFIG } from '../src/config/appConfig.js';
 
 async function runTests() {
   console.log('--- BẮT ĐẦU KIỂM THỬ: TOKEN & THANH TOÁN THỬ (GIAI ĐOẠN 9) ---\n');

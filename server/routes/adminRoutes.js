@@ -9,7 +9,7 @@ import {
   formatDateTimeVi,
   generateTxCode,
   getSupabaseClients
-} from "../supabase.ts";
+} from "../supabase.js";
 const adminRouter = Router();
 const MOD_PLUS = ["Owner", "Super Admin", "Admin", "Moderator"];
 const ADMIN_PLUS = ["Owner", "Super Admin", "Admin"];

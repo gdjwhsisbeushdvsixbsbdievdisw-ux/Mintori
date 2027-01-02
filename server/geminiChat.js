@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { APP_CONFIG } from "../src/config/appConfig.ts";
+import { APP_CONFIG } from "../src/config/appConfig.js";
 const GEMINI_CHAT_MODEL = "gemini-helium";
 class GeminiChatError extends Error {
   constructor(code, status, message) {

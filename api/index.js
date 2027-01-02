@@ -23,4 +23,12 @@ app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api', appRouter);
 
-export default app;
+app.use((err, _req, res, _next) => {
+  console.error('Unhandled API error:', err);
+  if (res.headersSent) return;
+  res.status(500).json({ error: 'Lỗi máy chủ nội bộ.' });
+});
+
+export default function handler(req, res) {
+  return app(req, res);
+}

@@ -13,7 +13,7 @@ import {
   parseCookies,
   renderOAuthCallbackHtml
 } from "../oauthHelpers.js";
-import { getSupabaseEnv } from "../supabase.ts";
+import { getSupabaseEnv } from "../supabase.js";
 const oauthApiRouter = Router();
 const oauthCallbackRouter = Router();
 function getGoogleCreds() {

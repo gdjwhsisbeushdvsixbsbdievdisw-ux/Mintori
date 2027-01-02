@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { Router } from "express";
-import { APP_CONFIG } from "../../src/config/appConfig.ts";
+import { APP_CONFIG } from "../../src/config/appConfig.js";
 import {
   optionalAuth,
   requireAuth
@@ -22,7 +22,7 @@ import {
   generateTxCode,
   getSupabaseClients,
   getSupabaseEnv
-} from "../supabase.ts";
+} from "../supabase.js";
 import { DEFAULT_CHARACTER_AVATARS, INITIAL_MINTORI_STATE } from "../../src/data/mockSeed.js";
 import { CoupleError, coupleService } from "../coupleService.js";
 import { economyService, EconomyError } from "../economyService.js";

@@ -3,7 +3,7 @@ import {
   ensureUserProfile,
   requireAuth
 } from "../authMiddleware.js";
-import { getSupabaseClients, getSupabaseEnv } from "../supabase.ts";
+import { getSupabaseClients, getSupabaseEnv } from "../supabase.js";
 import { isAllowedRequestOrigin } from "../oauthHelpers.js";
 const authRouter = Router();
 const OTP_COOLDOWN_MS = 60 * 1e3;

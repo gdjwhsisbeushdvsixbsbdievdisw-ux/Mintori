@@ -7,7 +7,7 @@ import {
   normalizeCoupleHandle,
   resolveCoupleLevelInfo
 } from "../src/services/coupleConfig.js";
-import { formatDateTimeVi, generateTxCode, getSupabaseClients, getSupabaseEnv } from "./supabase.ts";
+import { formatDateTimeVi, generateTxCode, getSupabaseClients, getSupabaseEnv } from "./supabase.js";
 
 class CoupleError extends Error {
   constructor(message, code = "COUPLE_ERROR", status = 400) {

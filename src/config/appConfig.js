@@ -1,21 +1,10 @@
-import type { SeasonId, UserRole } from '../types/mintori';
-
-export interface TopUpPackageConfig {
-  id: string;
-  label: string;
-  diamonds: number;
-  bonusDiamonds: number;
-  priceVnd: number;
-}
-
 export const APP_CONFIG = {
   brandName: 'Mintori',
-  // Placeholder defaults: easily customizable in one place
-  extraColorName: 'Xanh Bạc Hà', // {{MAU_THEM}}
+  extraColorName: 'Xanh Bạc Hà',
   extraColorHex: '#14B8A6',
-  mascotName: 'Mino', // {{TEN_CHIM}}
-  diamondToGoldRate: 100, // {{TY_LE}}: 1 Kim Cương = 100 Vàng
-  creatorSharePercent: 70, // {{PHAN_TRAM}}: 70%
+  mascotName: 'Mino',
+  diamondToGoldRate: 100,
+  creatorSharePercent: 70,
 
   storageKey: 'mintori_app_state_v1',
 
@@ -25,7 +14,7 @@ export const APP_CONFIG = {
     summer: [5, 6, 7],
     autumn: [8, 9, 10],
     winter: [11, 12, 1],
-  } as Record<SeasonId, number[]>,
+  },
 
   topUpPackages: [
     { id: 'pack_20', label: 'Gói Khởi Đầu', diamonds: 20, bonusDiamonds: 0, priceVnd: 20000 },
@@ -33,14 +22,14 @@ export const APP_CONFIG = {
     { id: 'pack_120', label: 'Gói Phổ Biến', diamonds: 120, bonusDiamonds: 15, priceVnd: 100000 },
     { id: 'pack_300', label: 'Gói Sáng Tạo', diamonds: 300, bonusDiamonds: 50, priceVnd: 250000 },
     { id: 'pack_650', label: 'Gói Bầu Trời', diamonds: 650, bonusDiamonds: 120, priceVnd: 500000 },
-  ] as TopUpPackageConfig[],
+  ],
 
   paymentMethods: [
     { id: 'momo', name: 'MoMo', note: 'Ví điện tử giả lập' },
     { id: 'zalopay', name: 'ZaloPay', note: 'Ví điện tử giả lập' },
     { id: 'vnpay', name: 'VNPay QR', note: 'Cổng quét mã giả lập' },
     { id: 'bank', name: 'Chuyển khoản ngân hàng', note: 'Xác nhận chuyển khoản thử' },
-  ] as const,
+  ],
 
   vipPlans: [
     {
@@ -97,6 +86,6 @@ export const APP_CONFIG = {
     maxMessageLength: 1000,
   },
 
-  adminRoles: ['Owner', 'Super Admin', 'Admin', 'Moderator'] as UserRole[],
-  allRoles: ['Owner', 'Super Admin', 'Admin', 'Moderator', 'VIP', 'Creator', 'User'] as UserRole[],
-} as const;
+  adminRoles: ['Owner', 'Super Admin', 'Admin', 'Moderator'],
+  allRoles: ['Owner', 'Super Admin', 'Admin', 'Moderator', 'VIP', 'Creator', 'User'],
+};

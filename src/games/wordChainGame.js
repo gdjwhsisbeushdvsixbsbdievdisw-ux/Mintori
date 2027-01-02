@@ -1,68 +1,7 @@
 import { escapeHtml } from "../app/dom";
 import { getGameProgress, recordGameResult } from "./gameProgress";
 import { sfx } from "./soundFx";
-
-const WORD_LIST = [
-  "bầu trời", "trời xanh", "xanh biếc", "xanh lá", "lá cây", "cây cối", "cối xay", "xay lúa",
-  "lúa nước", "nước biển", "biển cả", "biển rộng", "rộng lớn", "lớn lao", "lao động", "động lực",
-  "lực sĩ", "sĩ diện", "diện tích", "tích cực", "cực khổ", "khổ tâm", "tâm hồn", "hồn nhiên",
-  "nhiên liệu", "liệu pháp", "pháp luật", "luật sư", "sư phụ", "phụ nữ", "nữ tính", "tính cách",
-  "cách mạng", "mạng lưới", "lưới điện", "điện thoại", "thoại trường", "trường học", "học sinh", "sinh viên",
-  "viên mãn", "mãn nhãn", "nhãn quan", "quan tâm", "tâm lý", "lý tưởng", "tưởng tượng", "tượng đài",
-  "đài phát", "phát triển", "triển lãm", "lãm cảnh", "cảnh đẹp", "đẹp trai", "trai tráng", "tráng lệ",
-  "lệ phí", "phí phạm", "phạm vi", "vi diệu", "diệu kỳ", "kỳ lạ", "lạ lùng", "lùng sục",
-  "hòa bình", "bình minh", "minh họa", "họa sĩ", "bình yên", "yên tĩnh", "tĩnh lặng", "lặng lẽ",
-  "lẽ sống", "sống động", "động viên", "viên gạch", "gạch ngói", "ngói đỏ", "đỏ thắm", "thắm thiết",
-  "thiết kế", "kế hoạch", "hoạch định", "định hướng", "hướng dương", "dương cầm", "cầm tay", "tay nghề",
-  "nghề nghiệp", "nghiệp vụ", "vụ mùa", "mùa xuân", "xuân xanh", "mùa hạ", "hạ nhiệt", "nhiệt tình",
-  "tình bạn", "bạn thân", "thân thiện", "thiện chí", "chí hướng", "mùa thu", "thu hoạch", "mùa đông",
-  "đông vui", "vui vẻ", "vẻ đẹp", "đẹp mắt", "mắt kính", "kính trọng", "trọng tâm", "tâm sự",
-  "sự kiện", "kiện toàn", "toàn cầu", "cầu vồng", "vồng sáng", "sáng tạo", "tạo hình", "hình ảnh",
-  "ảnh hưởng", "hưởng ứng", "ứng dụng", "dụng cụ", "cụ thể", "thể thao", "thao tác", "tác phẩm",
-  "phẩm chất", "chất lượng", "lượng tử", "tử tế", "tế bào", "bào chữa", "chữa lành", "lành mạnh",
-  "mạnh mẽ", "mẽ người", "người thân", "thân thiết", "gia đình", "đình làng", "làng quê", "quê hương",
-  "hương vị", "vị trí", "trí tuệ", "tuệ giác", "giác quan", "giấc mơ", "mơ mộng", "mộng đẹp",
-  "mây trắng", "trắng xóa", "xóa bỏ", "bỏ qua", "qua lại", "lại gần", "gần gũi", "gũi nhau",
-  "hoa đào", "đào tạo", "hoa mai", "mai sau", "sau cùng", "cùng nhau", "nhau thai", "hoa hồng",
-  "hồng hào", "hào hứng", "hứng thú", "thú vị", "vị ngọt", "ngọt ngào", "ngào ngạt", "hoa cúc",
-  "cúc họa", "ánh nắng", "nắng gió", "gió mát", "mát lành", "ánh trăng", "trăng rằm", "rằm tháng",
-  "tháng năm", "năm học", "học bổng", "bổng lộc", "lộc non", "non sông", "sông núi", "núi non",
-  "núi cao", "cao nguyên", "nguyên liệu", "ngôi sao", "sao sáng", "sáng suốt", "suốt ngày", "ngày đêm",
-  "đêm khuya", "khuya khoắt", "cà phê", "phê bình", "bình luận", "luận điểm", "điểm danh", "danh lam",
-  "lam lũ", "trà sữa", "sữa tươi", "tươi cười", "cười đùa", "đùa vui", "vui chơi", "chơi đùa",
-  "bánh mì", "mì gói", "gói quà", "quà tặng", "tặng phẩm", "phở bò", "bò sữa", "bún chả",
-  "con mèo", "mèo con", "con chó", "chó săn", "săn bắn", "bắn cung", "cung đàn", "đàn piano",
-  "con cá", "cá chép", "cá vàng", "vàng bạc", "bạc trắng", "con chim", "chim sẻ", "sẻ chia",
-  "chia sẻ", "con ngựa", "ngựa vằn", "con hổ", "hổ báo", "báo chí", "chí công", "công nghệ",
-  "nghệ thuật", "thuật toán", "toán học", "văn học", "văn hóa", "hóa học", "lịch sử", "sử sách",
-  "sách vở", "vở bài", "bài hát", "hát ca", "ca sĩ", "âm nhạc", "nhạc cụ", "đọc sách",
-  "câu chuyện", "chuyện vui", "truyện tranh", "tranh vẽ", "vẽ tranh", "bức thư", "thư viện", "viện bảo",
-  "bảo vệ", "vệ sinh", "bảo tàng", "tàng trữ", "đồng hồ", "hồ nước", "nước ngọt", "điện tử",
-  "máy tính", "tính toán", "tính năng", "năng lượng", "lượng mưa", "mưa rào", "rào cản", "cản trở",
-  "trở về", "về nhà", "nhà cửa", "cửa hàng", "hàng hóa", "nhà sách", "thành phố", "phố cổ",
-  "cổ kính", "cổ tích", "tích lũy", "lũy tre", "tre xanh", "rừng cây", "cây xanh", "đại dương",
-  "cánh đồng", "đồng cỏ", "cỏ cây", "bàn học", "bàn tay", "tay lái", "lái xe", "xe đạp",
-  "đạp gió", "xe máy", "máy bay", "bay cao", "cao ốc", "tàu hỏa", "hỏa tiễn", "tàu thủy",
-  "thủy triều", "triều cường", "cường độ", "độ cao", "kiến thức", "thức ăn", "ăn uống", "uống nước",
-  "thể dục", "dục vọng", "vọng âm", "âm thanh", "thanh bình", "bình tĩnh", "tự tin", "tin tưởng",
-  "tự do", "do dự", "dự án", "án lệ", "thành công", "công việc", "việc làm", "làm giàu",
-  "giàu có", "có ích", "ích lợi", "lợi thế", "thế giới", "giới trẻ", "trẻ thơ", "thơ ca",
-  "hạnh phúc", "phúc lợi", "ước mơ", "mơ ước", "niềm vui", "vui nhộn", "nhộn nhịp", "nhịp sống",
-  "sức khỏe", "khỏe mạnh", "bình an", "an toàn", "toàn diện", "diện mạo", "mạo hiểm", "hiểm nguy",
-  "nguy cơ", "cơ hội", "hội nghị", "nghị lực", "tinh thần", "thần thoại", "kỷ niệm", "niệm phật",
-  "đoàn kết", "kết nối", "nối tiếp", "tiếp sức", "sức mạnh", "chăm chỉ", "chỉ dẫn", "dẫn đường",
-  "đường phố", "đường sắt", "sắt đá", "đá quý", "quý giá", "giá trị", "trị liệu", "tìm kiếm",
-  "kiếm tiền", "tiền bạc", "bầu bạn", "bạn bè", "bè phái", "bút chì", "chì màu", "màu sắc",
-  "sắc đẹp", "cầu vồng", "khám phá", "phá cách", "gió nhẹ", "nhẹ nhàng", "nhàng hạ", "sương sớm",
-  "sớm mai", "nụ cười", "ánh sáng", "bình chọn", "chọn lọc", "lọc nước", "làn gió", "mưa phùn",
-  "phùn hoa", "lá vàng", "vàng óng", "nắng mai", "đồi núi", "đồng quê", "suối nước", "cầu thang",
-  "thang máy", "chân trời", "chân thành", "thành thật", "thật thà", "thà rằng", "nghiêng mình", "mình hạc",
-  "trái tim", "tim mạch", "mạch máu", "máu lửa", "lửa trại", "trại hè", "hè phố", "mùa hè",
-  "ngân hà", "hà nội", "nội dung", "dung hòa", "hải âu", "âu yếm", "bầu cử", "cử chỉ",
-  "kính lúp", "thư giãn", "giãn cách", "nét đẹp", "nét chữ", "chữ viết", "viết lách", "câu thơ",
-  "thơ mộng", "mái nhà", "mái trường", "trường sa", "sa mạc", "mạc khải", "phương hướng", "phương xa",
-  "xa xôi", "xôi gấc", "gấc đỏ", "hạt giống", "giống cây", "đất nước", "lòng đất", "đất trời"
-];
+import { WORD_CHAIN_PHRASES } from "./wordChainDict";
 
 function normPhrase(str) {
   return String(str || "")
@@ -76,7 +15,21 @@ function getSyllables(phrase) {
   return { first: parts[0] || "", last: parts[parts.length - 1] || "", count: parts.length };
 }
 
-const DICT = Array.from(new Set(WORD_LIST.map(normPhrase))).filter((w) => getSyllables(w).count === 2);
+const VI_SYLLABLE_RE = /^[a-zàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]{1,12}$/i;
+
+function isValidVietnameseSyllable(syl) {
+  if (!VI_SYLLABLE_RE.test(syl)) return false;
+  // Reject spam like "aaa", "bbbb", "kkk"
+  if (/(.)\1\1/i.test(syl)) return false;
+  return true;
+}
+
+const DICT = Array.from(new Set(WORD_CHAIN_PHRASES.map(normPhrase))).filter((w) => {
+  const { first, last, count } = getSyllables(w);
+  return count === 2 && isValidVietnameseSyllable(first) && isValidVietnameseSyllable(last);
+});
+
+const DICT_SET = new Set(DICT);
 
 const BY_FIRST = new Map();
 for (const word of DICT) {
@@ -92,9 +45,12 @@ export function mountWordChainGame(container, { onProgressChange }) {
   let chain = [];
   let requiredStart = "";
   let timeLeft = 20;
-  let maxTime = Math.max(7, 21 - level);
-  let targetRounds = Math.min(4 + level, 12);
+  let maxTime = Math.max(8, 22 - level);
+  let targetRounds = Math.min(5 + level, 15);
   let playerRounds = 0;
+  let hintsLeft = 3;
+  let rerollsLeft = 1;
+  let mode = "open"; // "open" (Từ điển + tự nhập hợp lệ) | "strict" (Chỉ nhận từ trong từ điển)
   let status = "playing"; // playing | won | lost
   let feedback = "";
   let timerId = null;
@@ -106,9 +62,21 @@ export function mountWordChainGame(container, { onProgressChange }) {
     }
   }
 
+  function updateTimerDisplay() {
+    const tEl = container.querySelector("[data-wc-timer]");
+    if (tEl) tEl.textContent = `${Math.max(0, timeLeft)}s`;
+    const barEl = container.querySelector("[data-wc-bar]");
+    if (barEl) {
+      const pct = Math.max(0, Math.min(100, Math.round((timeLeft / maxTime) * 100)));
+      barEl.style.width = `${pct}%`;
+      barEl.classList.toggle("is-low", timeLeft <= 5);
+    }
+  }
+
   function startTimer() {
     clearTimer();
     timeLeft = maxTime;
+    updateTimerDisplay();
     timerId = window.setInterval(() => {
       if (!container.isConnected) {
         clearTimer();
@@ -119,43 +87,49 @@ export function mountWordChainGame(container, { onProgressChange }) {
         return;
       }
       timeLeft -= 1;
-      const tEl = container.querySelector("[data-wc-timer]");
-      if (tEl) tEl.textContent = `${Math.max(0, timeLeft)}s`;
+      updateTimerDisplay();
       if (timeLeft <= 0) {
         clearTimer();
-        loseRound("Hết giờ mất rồi!");
+        loseRound(`Hết giờ mất rồi! Từ cần nối là “${requiredStart}”.`);
       }
     }, 1000);
+  }
+
+  function countUnusedReplies(syllable, excludeWord = "") {
+    return (BY_FIRST.get(syllable) || []).filter((r) => !used.has(r) && r !== excludeWord).length;
   }
 
   function pickBotWord(startsWith) {
     const candidates = (BY_FIRST.get(startsWith) || []).filter((w) => !used.has(w));
     if (candidates.length === 0) return null;
 
-    // Harder levels prefer words whose ending syllable leaves fewer replies for the player
     const scored = candidates.map((w) => {
       const end = getSyllables(w).last;
-      const replies = (BY_FIRST.get(end) || []).filter((r) => !used.has(r) && r !== w).length;
-      return { word: w, replies };
+      return { word: w, replies: countUnusedReplies(end, w) };
     });
 
-    if (level <= 1) {
-      // Easy: pick word that still has replies
-      const friendly = scored.filter((s) => s.replies >= 1);
-      const pool = friendly.length ? friendly : scored;
+    if (level <= 2) {
+      // Easy / medium-easy: avoid dead-end traps
+      const friendly = scored.filter((s) => s.replies >= 2);
+      const ok = friendly.length ? friendly : scored.filter((s) => s.replies >= 1);
+      const pool = ok.length ? ok : scored;
       return pool[Math.floor(Math.random() * pool.length)].word;
     }
 
-    // Higher levels: prefer tighter endings (1..2 replies) or trapping endings (0 replies)
-    scored.sort((a, b) => a.replies - b.replies);
-    const take = Math.max(1, Math.min(scored.length, Math.max(1, 5 - Math.floor(level / 2))));
-    return scored[Math.floor(Math.random() * take)].word;
+    // Higher levels: prefer tighter endings (1..3 replies) before full traps
+    const playable = scored.filter((s) => s.replies >= 1);
+    const pool = playable.length ? playable : scored;
+    pool.sort((a, b) => a.replies - b.replies);
+    const take = Math.max(1, Math.min(pool.length, Math.max(2, 7 - Math.floor(level / 2))));
+    return pool[Math.floor(Math.random() * take)].word;
   }
 
   function winGame(msg) {
     status = "won";
     clearTimer();
-    progress = recordGameResult("wordchain", { won: true, score: playerRounds * 25 + level * 40 });
+    const modeBonus = mode === "strict" ? 1.3 : 1;
+    const score = Math.round((playerRounds * 25 + level * 40 + hintsLeft * 10) * modeBonus);
+    progress = recordGameResult("wordchain", { won: true, score });
     level = progress.level;
     feedback = msg;
     sfx.win();
@@ -173,24 +147,29 @@ export function mountWordChainGame(container, { onProgressChange }) {
     render();
   }
 
+  function pickOpener() {
+    const openers = DICT.filter((w) => {
+      const end = getSyllables(w).last;
+      return (BY_FIRST.get(end) || []).length >= 3;
+    });
+    return openers[Math.floor(Math.random() * openers.length)] || "bầu trời";
+  }
+
   function startMatch() {
     used = new Set();
     chain = [];
     playerRounds = 0;
+    hintsLeft = 3;
+    rerollsLeft = 1;
     status = "playing";
-    maxTime = Math.max(7, 21 - level);
-    targetRounds = Math.min(4 + level, 12);
+    maxTime = Math.max(8, 22 - level);
+    targetRounds = Math.min(5 + level, 15);
 
-    // Bot opens with a word guaranteed to have a reply
-    const openers = DICT.filter((w) => {
-      const end = getSyllables(w).last;
-      return (BY_FIRST.get(end) || []).length >= 2;
-    });
-    const firstWord = openers[Math.floor(Math.random() * openers.length)] || "bầu trời";
+    const firstWord = pickOpener();
     used.add(firstWord);
     chain.push({ by: "ai", word: firstWord });
     requiredStart = getSyllables(firstWord).last;
-    feedback = `Hãy nhập cụm 2 tiếng bắt đầu bằng “${requiredStart}”.`;
+    feedback = `Mở màn với “${firstWord}”. Hãy nối tiếp bằng tiếng “${requiredStart}”.`;
     render();
     startTimer();
   }
@@ -199,33 +178,40 @@ export function mountWordChainGame(container, { onProgressChange }) {
     if (status !== "playing") return;
     const phrase = normPhrase(raw);
     const { first, last, count } = getSyllables(phrase);
+
     if (count !== 2) {
-      feedback = "Cần nhập đúng 2 tiếng cách nhau bằng dấu cách (ví dụ: trời xanh).";
+      feedback = "Cần nhập đúng cụm 2 tiếng cách nhau bằng dấu cách (ví dụ: trời xanh).";
+      sfx.tap();
+      updateFeedbackOnly();
+      return;
+    }
+    if (!isValidVietnameseSyllable(first) || !isValidVietnameseSyllable(last)) {
+      feedback = "Cụm từ chỉ gồm chữ cái tiếng Việt hợp lệ, không chứa số hay ký tự đặc biệt.";
       sfx.tap();
       updateFeedbackOnly();
       return;
     }
     if (first !== requiredStart) {
-      feedback = `Từ phải bắt đầu bằng “${requiredStart}”.`;
+      feedback = `Từ phải bắt đầu bằng tiếng “${requiredStart}”.`;
       sfx.tap();
       updateFeedbackOnly();
       return;
     }
     if (used.has(phrase)) {
-      feedback = `Từ “${phrase}” đã dùng rồi!`;
+      feedback = `Cụm từ “${phrase}” đã được dùng trong ván này rồi!`;
       sfx.tap();
       updateFeedbackOnly();
       return;
     }
-    if (!DICT.includes(phrase) && phrase.length < 4) {
-      feedback = "Cụm từ không hợp lệ.";
+    if (mode === "strict" && !DICT_SET.has(phrase)) {
+      feedback = `Chế độ Chuẩn từ điển: “${phrase}” chưa có trong kho ${DICT.length.toLocaleString("vi-VN")} từ.`;
+      sfx.tap();
       updateFeedbackOnly();
       return;
     }
 
-    // Accept valid player Vietnamese 2-syllable chain words (dictionary + creative valid words!)
     used.add(phrase);
-    chain.push({ by: "you", word: phrase });
+    chain.push({ by: "you", word: phrase, inDict: DICT_SET.has(phrase) });
     playerRounds++;
     sfx.score();
 
@@ -241,54 +227,144 @@ export function mountWordChainGame(container, { onProgressChange }) {
     }
 
     used.add(botWord);
-    chain.push({ by: "ai", word: botWord });
+    chain.push({ by: "ai", word: botWord, inDict: true });
     requiredStart = getSyllables(botWord).last;
-    feedback = `AI đáp “${botWord}”. Tới lượt bạn với “${requiredStart}”.`;
+    feedback = `AI đáp “${botWord}”. Tới lượt bạn nối tiếng “${requiredStart}”.`;
     render();
     startTimer();
   }
 
   function showHint() {
     if (status !== "playing") return;
+    if (hintsLeft <= 0) {
+      feedback = "Bạn đã dùng hết 3 lượt Gợi ý trong ván này rồi.";
+      sfx.tap();
+      updateFeedbackOnly();
+      return;
+    }
     const choices = (BY_FIRST.get(requiredStart) || []).filter((w) => !used.has(w));
     if (choices.length === 0) {
-      feedback = `Từ điển chưa có gợi ý cho “${requiredStart}” — bạn tự nghĩ cụm 2 tiếng hợp lệ nhé!`;
-    } else {
-      const hint = choices[Math.floor(Math.random() * choices.length)];
-      const input = container.querySelector("[data-wc-input]");
-      if (input) input.value = hint;
-      feedback = `Gợi ý: thử “${hint}”.`;
+      feedback =
+        mode === "strict"
+          ? `Kho từ điển không còn từ cho “${requiredStart}” — hãy bấm Đổi từ nếu còn lượt!`
+          : `Kho chưa có gợi ý cho “${requiredStart}” — bạn tự nghĩ cụm 2 tiếng hợp lệ nhé!`;
+      sfx.tap();
+      updateFeedbackOnly();
+      return;
     }
+    hintsLeft -= 1;
+    const hint = choices[Math.floor(Math.random() * choices.length)];
+    feedback = `Gợi ý (còn ${hintsLeft} lượt): thử “${hint}”.`;
     sfx.tap();
-    updateFeedbackOnly();
+    render();
+    const input = container.querySelector("[data-wc-input]");
+    if (input) {
+      input.value = hint;
+      input.focus();
+    }
+  }
+
+  function rerollPrompt() {
+    if (status !== "playing" || rerollsLeft <= 0) return;
+    rerollsLeft -= 1;
+    const prevChainLast = chain[chain.length - 1];
+    let replacement = null;
+
+    if (chain.length <= 1) {
+      replacement = pickOpener();
+    } else {
+      const prevPlayerWord = chain[chain.length - 2]?.word;
+      const startFrom = prevPlayerWord ? getSyllables(prevPlayerWord).last : requiredStart;
+      const candidates = (BY_FIRST.get(startFrom) || []).filter(
+        (w) => !used.has(w) && countUnusedReplies(getSyllables(w).last, w) >= 2
+      );
+      replacement = candidates[Math.floor(Math.random() * candidates.length)] || pickOpener();
+    }
+
+    if (prevChainLast) {
+      used.delete(prevChainLast.word);
+      chain[chain.length - 1] = { by: "ai", word: replacement, inDict: true };
+    } else {
+      chain.push({ by: "ai", word: replacement, inDict: true });
+    }
+    used.add(replacement);
+    requiredStart = getSyllables(replacement).last;
+    feedback = `Đã đổi từ AI thành “${replacement}”. Hãy nối tiếp tiếng “${requiredStart}”.`;
+    sfx.tap();
+    render();
+    startTimer();
+  }
+
+  function toggleMode(nextMode) {
+    if (mode === nextMode) return;
+    mode = nextMode;
+    startMatch();
   }
 
   function updateFeedbackOnly() {
     const fb = container.querySelector("[data-wc-feedback]");
     if (fb) fb.textContent = feedback;
+    const input = container.querySelector("[data-wc-input]");
+    if (input) input.focus();
+  }
+
+  function formatWordChip(item) {
+    const { first, last } = getSyllables(item.word);
+    return item.by === "you"
+      ? `<span class="mg-wc-syl-link">${escapeHtml(first)}</span> ${escapeHtml(last)}`
+      : `${escapeHtml(first)} <span class="mg-wc-syl-link">${escapeHtml(last)}</span>`;
   }
 
   function render() {
+    const availableCount = countUnusedReplies(requiredStart);
     const historyHtml = chain
-      .slice(-10)
+      .slice(-14)
       .map(
         (item) => `<div class="mg-wc-item ${item.by === "you" ? "is-you" : "is-ai"}">
           <span class="mg-wc-by">${item.by === "you" ? "Bạn" : "AI"}</span>
-          <strong>${escapeHtml(item.word)}</strong>
+          <strong>${formatWordChip(item)}</strong>
         </div>`
       )
       .join("");
 
+    const timerPct = Math.max(0, Math.min(100, Math.round((timeLeft / maxTime) * 100)));
+
     container.innerHTML = `
       <div class="mg-panel stack-3">
+        <div class="mg-wc-topbar">
+          <span class="mg-wc-dict-badge">Kho từ: <strong>${DICT.length.toLocaleString("vi-VN")}</strong> cụm từ</span>
+          <div class="mg-wc-mode-switch" role="group" aria-label="Chế độ nối từ">
+            <button type="button" class="mg-wc-mode-btn ${mode === "open" ? "is-active" : ""}" data-wc-mode="open">Mở rộng</button>
+            <button type="button" class="mg-wc-mode-btn ${mode === "strict" ? "is-active" : ""}" data-wc-mode="strict">Chuẩn từ điển (+30%)</button>
+          </div>
+        </div>
+
         <div class="mg-hud">
           <div class="mg-hud-item"><span class="mg-hud-label">Cấp</span><strong class="mg-hud-val font-mono-num">${level}</strong></div>
           <div class="mg-hud-item"><span class="mg-hud-label">Tiến độ</span><strong class="mg-hud-val font-mono-num">${playerRounds}/${targetRounds}</strong></div>
           <div class="mg-hud-item"><span class="mg-hud-label">Giờ</span><strong class="mg-hud-val font-mono-num" data-wc-timer>${Math.max(0, timeLeft)}s</strong></div>
-          <div class="mg-hud-item"><span class="mg-hud-label">Mỗi lượt</span><strong class="mg-hud-val font-mono-num">${maxTime}s</strong></div>
+          <div class="mg-hud-item"><span class="mg-hud-label">Từ đã dùng</span><strong class="mg-hud-val font-mono-num">${used.size}</strong></div>
         </div>
 
-        <div class="mg-wc-chain">${historyHtml}</div>
+        <div class="mg-wc-timer-track" aria-hidden="true">
+          <div class="mg-wc-timer-fill ${timeLeft <= 5 ? "is-low" : ""}" data-wc-bar style="width:${timerPct}%"></div>
+        </div>
+
+        ${
+          status === "playing"
+            ? `<div class="mg-wc-target-bar">
+                <div class="mg-wc-target-main">
+                  <span class="mg-wc-target-label">Tiếng cần nối:</span>
+                  <strong class="mg-wc-target-word">${escapeHtml(requiredStart)}</strong>
+                </div>
+                <span class="mg-wc-target-count">${
+                  availableCount > 0 ? `${availableCount} từ trong kho` : "Tự do sáng tạo"
+                }</span>
+              </div>`
+            : ""
+        }
+
+        <div class="mg-wc-chain" data-wc-chain>${historyHtml}</div>
 
         <p class="mg-status-line ${status === "won" ? "text-success" : status === "lost" ? "text-danger" : ""}" data-wc-feedback>${escapeHtml(feedback)}</p>
 
@@ -297,7 +373,8 @@ export function mountWordChainGame(container, { onProgressChange }) {
             ? `<form class="mg-wc-form" data-wc-form>
                 <input class="input-field" data-wc-input placeholder="Nhập cụm 2 tiếng bắt đầu bằng “${escapeHtml(requiredStart)}”..." autocomplete="off" />
                 <button type="submit" class="btn btn-primary btn-sm">Gửi</button>
-                <button type="button" class="btn btn-outline btn-sm" data-wc-action="hint">Gợi ý</button>
+                <button type="button" class="btn btn-outline btn-sm" data-wc-action="hint" ${hintsLeft <= 0 ? "disabled" : ""}>Gợi ý (${hintsLeft})</button>
+                <button type="button" class="btn btn-outline btn-sm" data-wc-action="reroll" ${rerollsLeft <= 0 ? "disabled" : ""}>Đổi từ (${rerollsLeft})</button>
               </form>`
             : `<div class="row-wrap" style="justify-content:center">
                 <button type="button" class="btn btn-primary btn-sm" data-wc-action="restart">${
@@ -307,6 +384,13 @@ export function mountWordChainGame(container, { onProgressChange }) {
         }
       </div>
     `;
+
+    const chainEl = container.querySelector("[data-wc-chain]");
+    if (chainEl) chainEl.scrollTop = chainEl.scrollHeight;
+    if (status === "playing") {
+      const input = container.querySelector("[data-wc-input]");
+      if (input) input.focus();
+    }
   }
 
   function onSubmit(e) {
@@ -317,8 +401,14 @@ export function mountWordChainGame(container, { onProgressChange }) {
   }
 
   function onClick(e) {
+    const modeBtn = e.target.closest("[data-wc-mode]");
+    if (modeBtn?.dataset.wcMode) {
+      toggleMode(modeBtn.dataset.wcMode);
+      return;
+    }
     const act = e.target.closest("[data-wc-action]")?.dataset.wcAction;
     if (act === "hint") showHint();
+    else if (act === "reroll") rerollPrompt();
     else if (act === "restart") startMatch();
   }
 

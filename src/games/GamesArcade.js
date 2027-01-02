@@ -50,7 +50,7 @@ const GAMES = [
     symbol: "Từ",
     orientation: "portrait",
     orientationLabel: "Màn dọc",
-    desc: "Nối cụm 2 tiếng tiếng Việt. Thời gian siết dần và AI chọn từ khó.",
+    desc: "Nối cụm 2 tiếng với kho hơn 2.800 từ tiếng Việt, 2 chế độ chơi và AI chọn từ thông minh.",
     mount: mountWordChainGame
   },
   {

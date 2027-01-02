@@ -1,4 +1,4 @@
-import { getSupabaseClients, getSupabaseEnv } from "./supabase.ts";
+import { getSupabaseClients, getSupabaseEnv } from "./supabase.js";
 function getOwnerEmailAllowlist() {
   const allowlist = /* @__PURE__ */ new Set();
   const extra = `${process.env.OWNER_EMAIL || ""},${process.env.ADMIN_EMAILS || ""}`;
